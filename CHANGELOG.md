@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.3](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.2...v2.0.3) (2026-11-30)
+
+### Improvements
+
+- Updated the bundled hassfest image to version 2026.11.3, so validation runs with the latest hassfest patch release. ([#25](https://github.com/roquerodrigo/home-assistant-autopilot/pull/25))
+
 ## [2.0.2](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.1...v2.0.2) (2026-11-16)
 
 ### Improvements
