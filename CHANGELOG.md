@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.4](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.3...v2.0.4) (2026-12-01)
+
+### Improvements
+
+- The catalog checks image now uses an updated build of the HACS action image, picking up its latest changes. ([#28](https://github.com/roquerodrigo/home-assistant-autopilot/pull/28))
+
 ## [2.0.3](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.2...v2.0.3) (2026-11-30)
 
 ### Improvements
