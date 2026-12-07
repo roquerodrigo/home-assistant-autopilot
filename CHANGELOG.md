@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.5](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.4...v2.0.5) (2026-12-07)
+
+### Improvements
+
+- Updated the hassfest image to version 2026.12.0 of home-assistant/hassfest. ([#34](https://github.com/roquerodrigo/home-assistant-autopilot/pull/34))
+
 ## [2.0.4](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.3...v2.0.4) (2026-12-01)
 
 ### Improvements
