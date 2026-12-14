@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.6](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.5...v2.0.6) (2026-12-14)
+
+### Improvements
+
+- The hassfest image now uses home-assistant/hassfest 2026.12.2, updated from 2026.12.0. ([#38](https://github.com/roquerodrigo/home-assistant-autopilot/pull/38))
+- Updated the fflate dependency to version 0.8.4. ([#40](https://github.com/roquerodrigo/home-assistant-autopilot/pull/40))
+
 ## [2.0.5](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.4...v2.0.5) (2026-12-07)
 
 ### Improvements
