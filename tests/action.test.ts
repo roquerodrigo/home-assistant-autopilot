@@ -38,13 +38,19 @@ describe('the action', () => {
     process.exitCode = undefined
     writeFileSync(outputFile, '')
     writeFileSync(summaryFile, '')
-    Object.assign(process.env, INPUTS, { GITHUB_OUTPUT: outputFile, GITHUB_STEP_SUMMARY: summaryFile })
+    Object.assign(process.env, INPUTS, {
+GITHUB_OUTPUT: outputFile,
+GITHUB_STEP_SUMMARY: summaryFile
+})
     written = []
   })
 
   afterEach(() => {
     if (checkout) {
-      rmSync(checkout, { force: true, recursive: true })
+      rmSync(checkout, {
+force: true,
+recursive: true
+})
     }
     for (const name of [...Object.keys(INPUTS), 'GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY', 'GITHUB_WORKSPACE']) {
       delete process.env[name]
@@ -55,7 +61,7 @@ describe('the action', () => {
   const run = async (dependencies: Parameters<typeof runAction>[0]) => {
     const write = process.stdout.write
     process.stdout.write = ((chunk: string | Uint8Array, ...rest: never[]) =>
-      typeof chunk === 'string' ? written.push(chunk) > 0 : write.call(process.stdout, chunk, ...rest)) as typeof process.stdout.write
+      typeof chunk === 'string' ? written.push(chunk) > 0 : write.call(process.stdout, chunk, ...rest))
     try {
       await runAction(dependencies)
     } finally {
@@ -70,9 +76,19 @@ describe('the action', () => {
     checkout = checkoutOf(tree)
     process.env.GITHUB_WORKSPACE = checkout
     const runner = runnerWithDocker((argumentList) => argumentList.some((argument) => argument.includes('hassfest')) ?
-        { exitCode: hassfestOutput.includes('[ERROR]') ? 1 : 0, output: hassfestOutput } :
-        { exitCode: 0, output: CATALOG_PASSED })
-    await run({ fetch: fakeGitHub(repository), runner })
+        {
+exitCode: hassfestOutput.includes('[ERROR]') ? 1 : 0,
+output: hassfestOutput
+} :
+        {
+exitCode: 0,
+output: CATALOG_PASSED
+})
+    await run({
+fetch: fakeGitHub(repository),
+runner
+})
+
     return runner
   }
 
@@ -122,7 +138,13 @@ describe('the action', () => {
   it('publishes the asset of a tag', async () => {
     process.env.INPUT_COMMAND = 'publish'
     process.env.INPUT_TAG = 'v1.2.0'
-    await run({ fetch: fakeGitHub({ files: INTEGRATION, releases: [{ id: 1, tag: 'v1.2.0' }] }) })
+    await run({ fetch: fakeGitHub({
+files: INTEGRATION,
+releases: [{
+id: 1,
+tag: 'v1.2.0'
+}]
+}) })
     assert.equal(output('category'), 'integration')
     assert.equal(output('domain'), 'example')
     assert.equal(output('asset'), 'example.zip')
@@ -133,7 +155,10 @@ describe('the action', () => {
   it('publishes nothing for a theme', async () => {
     process.env.INPUT_COMMAND = 'publish'
     process.env.INPUT_TAG = 'v1'
-    await run({ fetch: fakeGitHub({ files: { 'hacs.json': '{"name":"T"}', 'themes/a.yaml': '' } }) })
+    await run({ fetch: fakeGitHub({ files: {
+'hacs.json': '{"name":"T"}',
+'themes/a.yaml': ''
+} }) })
     assert.equal(output('asset'), '')
     assert.equal(output('domain'), '')
     assert.match(readFileSync(summaryFile, 'utf8'), /v1 needs no asset/)

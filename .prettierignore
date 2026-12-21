@@ -1,0 +1,9 @@
+# Build output.
+dist/
+lib/
+package-lock.json
+# Written by Release Autopilot.
+CHANGELOG.md
+# Delivered verbatim by repository-governance.
+.github/workflows/auto-assign.yml
+.github/workflows/commit-lint.yml

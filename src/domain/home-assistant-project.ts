@@ -60,7 +60,13 @@ export function detectProject(
 
 function archiveOf(manifest: MarketplaceManifest, root: string, files: readonly ProjectFile[]): ReleaseAsset | undefined {
   const name = manifest.filename
-  return manifest.zipRelease && name?.endsWith('.zip') ? { files, kind: 'archive', name, root } : undefined
+
+  return manifest.zipRelease && name?.endsWith('.zip') ? {
+files,
+kind: 'archive',
+name,
+root
+} : undefined
 }
 
 function dashboardBundleOf(files: readonly ProjectFile[], manifest: MarketplaceManifest, repositoryName: string): ProjectFile | undefined {
@@ -73,13 +79,19 @@ function dashboardBundleOf(files: readonly ProjectFile[], manifest: MarketplaceM
   if (declared?.endsWith('.js') && !located) {
     throw new InvalidProjectError(`${declared}, named in ${MARKETPLACE_MANIFEST_PATH}, is neither at the root nor in dist`)
   }
+
   return located
 }
 
 function dashboardProject(files: readonly ProjectFile[], manifest: MarketplaceManifest, bundle: ProjectFile): HomeAssistantProject {
   const directory = directoryOf(bundle.path)
+
   return project('dashboard', manifest, directory === '' ? [bundle] : filesUnder(files, directory), {
-    releaseAsset: { kind: 'file', name: nameOf(bundle.path), path: bundle.path },
+    releaseAsset: {
+kind: 'file',
+name: nameOf(bundle.path),
+path: bundle.path
+},
   })
 }
 
@@ -88,12 +100,14 @@ function defaultBundleNames(repositoryName: string): string[] {
   if (repositoryName.startsWith('lovelace-')) {
     names.push(`${repositoryName.slice('lovelace-'.length)}.js`)
   }
+
   return names
 }
 
 function integrationProject(files: readonly ProjectFile[], manifest: MarketplaceManifest, domain: string): HomeAssistantProject {
   const root = `custom_components/${domain}`
   const installedFiles = filesUnder(files, root)
+
   return project('integration', manifest, installedFiles, {
     directoryDomain: domain,
     integrationManifestPath: `${root}/manifest.json`,
@@ -119,6 +133,7 @@ function project(
 
 function rootIntegrationProject(files: readonly ProjectFile[], manifest: MarketplaceManifest): HomeAssistantProject {
   const installedFiles = files.filter((file) => file.path !== MARKETPLACE_MANIFEST_PATH && !file.path.startsWith('.'))
+
   return project('integration', manifest, installedFiles, {
     integrationManifestPath: 'manifest.json',
     releaseAsset: archiveOf(manifest, '', installedFiles),
@@ -130,5 +145,6 @@ function templateProject(files: readonly ProjectFile[], manifest: MarketplaceMan
   if (!template) {
     throw new InvalidProjectError(`${filename}, named in ${MARKETPLACE_MANIFEST_PATH}, is not at the root`)
   }
+
   return project('template', manifest, [template])
 }

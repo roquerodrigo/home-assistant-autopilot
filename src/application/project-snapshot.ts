@@ -32,14 +32,23 @@ export async function readProjectSnapshot(source: ProjectSource, repositoryName:
       parseIntegrationManifest(integrationManifestText, path) :
     undefined
   const versions = versionDeclarationsOf({
-    integrationManifest: path && integrationManifest ? { manifest: integrationManifest, path } : undefined,
+    integrationManifest: path && integrationManifest ? {
+manifest: integrationManifest,
+path
+} : undefined,
     packageJson: await readText(source, PACKAGE_JSON_PATH),
     pyproject: await readText(source, PYPROJECT_PATH),
   })
-  return { integrationManifest, project, versions }
+
+  return {
+integrationManifest,
+project,
+versions
+}
 }
 
 async function readText(source: ProjectSource, path: string): Promise<string | undefined> {
   const content = await source.read(path)
+
   return content === undefined ? undefined : decoder.decode(content)
 }

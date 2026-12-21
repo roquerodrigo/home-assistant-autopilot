@@ -53,7 +53,10 @@ export class CatalogValidator implements ExternalValidator {
       })
     } catch (error) {
       if (error instanceof DockerUnavailableError) {
-        return concludedCheck(CHECK_NAMES.catalog, [{ message: error.message, severity: 'error' }], '')
+        return concludedCheck(CHECK_NAMES.catalog, [{
+message: error.message,
+severity: 'error'
+}], '')
       }
       throw error
     }
@@ -62,9 +65,13 @@ export class CatalogValidator implements ExternalValidator {
     const passed = result.exitCode === 0
     const findings: Finding[] = lines.flatMap((line) => findingOf(line, passed) ?? [])
     if (!passed && !findings.some((finding) => finding.severity === 'error')) {
-      findings.push({ message: `The catalog checks exited with ${result.exitCode}: ${trailingLinesOf(lines)}`, severity: 'error' })
+      findings.push({
+message: `The catalog checks exited with ${result.exitCode}: ${trailingLinesOf(lines)}`,
+severity: 'error'
+})
     }
     const completed = lines.filter((line) => COMPLETED.test(line)).length
+
     return concludedCheck(CHECK_NAMES.catalog, findings, `${completed} check${completed === 1 ? '' : 's'} passed`)
   }
 }
@@ -72,11 +79,18 @@ export class CatalogValidator implements ExternalValidator {
 function findingOf(line: string, passed: boolean): Finding | undefined {
   const failed = FAILED.exec(line)
   if (failed) {
-    return { message: `${failed[1]}: ${failed[2]}`, severity: 'error' }
+    return {
+message: `${failed[1]}: ${failed[2]}`,
+severity: 'error'
+}
   }
   const [, level, message] = LOGGED.exec(line) ?? []
   if (!message || FAILURE_TALLY.test(message)) {
     return undefined
   }
-  return { message, severity: level === 'WARNING' || passed ? 'warning' : 'error' }
+
+  return {
+message,
+severity: level === 'WARNING' || passed ? 'warning' : 'error'
+}
 }

@@ -18,8 +18,13 @@ export class LocalProjectSource implements ProjectSource {
     const paths = (await this.git('ls-files', '-z')).split('\0').filter(Boolean)
     const files = await Promise.all(paths.map(async (path) => {
       const status = await stat(join(this.directory, path)).catch(() => undefined)
-      return status?.isFile() ? { path, size: status.size } : undefined
+
+      return status?.isFile() ? {
+path,
+size: status.size
+} : undefined
     }))
+
     return files.filter((file) => file !== undefined)
   }
 
@@ -36,6 +41,7 @@ export class LocalProjectSource implements ProjectSource {
     if (exitCode !== 0) {
       throw new Error(`${this.directory} is not a Git checkout: ${output.trim()}`)
     }
+
     return output
   }
 }

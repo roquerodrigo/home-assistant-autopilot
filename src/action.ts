@@ -24,8 +24,8 @@ const reporter: Reporter = {
     core.info(`::${resumeToken}::`)
     core.endGroup()
   },
-  info: (message) => core.info(message),
-  warning: (message) => core.warning(message),
+  info: (message) =>{  core.info(message); },
+  warning: (message) =>{  core.warning(message); },
 }
 
 export async function runAction(dependencies: ActionDependencies = {}): Promise<void> {
@@ -64,7 +64,10 @@ async function validate(autopilot: HomeAssistantAutopilot): Promise<void> {
   for (const check of report.checks) {
     for (const finding of check.findings) {
       const annotate = finding.severity === 'error' ? core.error : core.warning
-      annotate(finding.message, { file: finding.file, title: check.name })
+      annotate(finding.message, {
+file: finding.file,
+title: check.name
+})
     }
   }
   await core.summary.addRaw(report.toMarkdown(SUMMARY_TITLE)).write()

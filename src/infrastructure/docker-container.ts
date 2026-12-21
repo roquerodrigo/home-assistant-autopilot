@@ -18,6 +18,7 @@ export function imageOf(dockerfile: string): string {
   if (!image) {
     throw new Error('the Dockerfile of a validator names no image')
   }
+
   return image
 }
 
@@ -42,9 +43,10 @@ export async function runContainer(runner: CommandRunner, run: ContainerRun): Pr
   } catch (error) {
     throw new DockerUnavailableError(`Docker could not start: ${error instanceof Error ? error.message : String(error)}`)
   }
-  if (result.exitCode !== 0 && /exec format error/.test(result.output)) {
+  if (result.exitCode !== 0 && result.output.includes('exec format error')) {
     throw new DockerUnavailableError(`Docker on this machine cannot run ${PLATFORM} images`)
   }
+
   return result
 }
 

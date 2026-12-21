@@ -20,7 +20,10 @@ export interface RecordedRequest {
   search: string
 }
 
-const NOT_FOUND = { data: { message: 'Not Found' }, status: 404 }
+const NOT_FOUND = {
+data: { message: 'Not Found' },
+status: 404
+}
 
 export function fakeGitHub(repository: FakeRepository, requests: RecordedRequest[] = []): typeof fetch {
   return async (input, init) => {
@@ -35,6 +38,7 @@ export function fakeGitHub(repository: FakeRepository, requests: RecordedRequest
       search: url.search,
     })
     const { data, status = 200 } = answer(repository, method, path, url)
+
     return new Response(status === 204 ? null : JSON.stringify(data), {
       headers: { 'content-type': 'application/json' },
       status,
@@ -46,7 +50,10 @@ function answer(repository: FakeRepository, method: string, path: string, url: U
   const files = repository.files ?? {}
   const paths = Object.keys(files)
   if (method === 'GET' && path === '') {
-    return { data: { name: repository.name ?? 'example', private: repository.private ?? false } }
+    return { data: {
+name: repository.name ?? 'example',
+private: repository.private ?? false
+} }
   }
   if (method === 'GET' && path.startsWith('commits/')) {
     return { data: { commit: { tree: { sha: 'root-tree' } } } }
@@ -55,8 +62,17 @@ function answer(repository: FakeRepository, method: string, path: string, url: U
     return {
       data: {
         tree: [
-          { path: 'custom_components', sha: 'directory', type: 'tree' },
-          ...paths.map((file, index) => ({ path: file, sha: `blob-${index}`, size: Buffer.byteLength(files[file]), type: 'blob' })),
+          {
+path: 'custom_components',
+sha: 'directory',
+type: 'tree'
+},
+          ...paths.map((file, index) => ({
+path: file,
+sha: `blob-${index}`,
+size: Buffer.byteLength(files[file]),
+type: 'blob'
+})),
         ],
         truncated: repository.truncated ?? false,
       },
@@ -64,11 +80,18 @@ function answer(repository: FakeRepository, method: string, path: string, url: U
   }
   if (method === 'GET' && path.startsWith('git/blobs/blob-')) {
     const file = paths[Number(path.slice('git/blobs/blob-'.length))]
-    return { data: { content: Buffer.from(files[file]).toString('base64'), encoding: 'base64' } }
+
+    return { data: {
+content: Buffer.from(files[file]).toString('base64'),
+encoding: 'base64'
+} }
   }
   const release = repository.releases?.find((candidate) => path === `releases/tags/${candidate.tag}`)
   if (method === 'GET' && path.startsWith('releases/tags/')) {
-    return release ? { data: { id: release.id, tag_name: release.tag } } : NOT_FOUND
+    return release ? { data: {
+id: release.id,
+tag_name: release.tag
+} } : NOT_FOUND
   }
   const listed = repository.releases?.find((candidate) => path === `releases/${candidate.id}/assets`)
   if (method === 'GET' && listed) {
@@ -79,7 +102,15 @@ function answer(repository: FakeRepository, method: string, path: string, url: U
   }
   if (method === 'POST' && url.hostname === 'uploads.github.com') {
     const name = url.searchParams.get('name')
-    return { data: { browser_download_url: `https://github.com/owner/example/releases/download/tag/${name}`, name }, status: 201 }
+
+    return {
+data: {
+browser_download_url: `https://github.com/owner/example/releases/download/tag/${name}`,
+name
+},
+status: 201
+}
   }
+
   return NOT_FOUND
 }

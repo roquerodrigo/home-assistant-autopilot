@@ -19,14 +19,20 @@ export class ProcessCommandRunner implements CommandRunner {
     return new Promise((resolve, reject) => {
       const child = spawn(command, argumentList, {
         cwd: options.directory,
-        env: { ...process.env, ...options.environment },
+        env: {
+...process.env,
+...options.environment
+},
         stdio: ['ignore', 'pipe', 'pipe'],
       })
       const chunks: Buffer[] = []
       child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk))
       child.stderr.on('data', (chunk: Buffer) => chunks.push(chunk))
       child.on('error', reject)
-      child.on('close', (exitCode) => resolve({ exitCode: exitCode ?? 1, output: Buffer.concat(chunks).toString('utf8') }))
+      child.on('close', (exitCode) =>{  resolve({
+exitCode: exitCode ?? 1,
+output: Buffer.concat(chunks).toString('utf8')
+}); })
     })
   }
 }

@@ -22,6 +22,7 @@ class RecordingArchiver implements Archiver {
 
   archive(entries: readonly ArchiveEntry[]): Uint8Array {
     this.entries = entries
+
     return Buffer.from('zip')
   }
 }
@@ -30,7 +31,11 @@ class RecordingUploader implements ReleaseAssetUploader {
   uploads: { asset: ReleaseAssetUpload, tag: string }[] = []
 
   async upload(tag: string, asset: ReleaseAssetUpload): Promise<string> {
-    this.uploads.push({ asset, tag })
+    this.uploads.push({
+asset,
+tag
+})
+
     return `https://example.test/${asset.name}`
   }
 }
@@ -45,7 +50,12 @@ describe('validating a project', () => {
       hassfest,
       source: new MemoryProjectSource(tree),
     }).run()
-    return { catalog, hassfest, run }
+
+    return {
+catalog,
+hassfest,
+run
+}
   }
 
   it('runs every check on an integration', async () => {
@@ -129,11 +139,19 @@ describe('publishing the release asset', () => {
       reporter,
       sourceAt: (ref) => {
         refs.push(ref)
+
         return new MemoryProjectSource(tree)
       },
       uploader,
     }).run(tag)
-    return { archiver, refs, reporter, run, uploader }
+
+    return {
+archiver,
+refs,
+reporter,
+run,
+uploader
+}
   }
 
   it('zips the integration directory at the root of the archive', async () => {
@@ -143,7 +161,10 @@ describe('publishing the release asset', () => {
     assert.equal(domain, 'example')
     assert.equal(project.category, 'integration')
     assert.deepEqual(archiver.entries.map((entry) => entry.path), ['__init__.py', 'manifest.json', 'translations/en.json'])
-    assert.deepEqual(asset, { name: 'example.zip', url: 'https://example.test/example.zip' })
+    assert.deepEqual(asset, {
+name: 'example.zip',
+url: 'https://example.test/example.zip'
+})
     assert.equal(uploader.uploads[0].tag, 'v1.2.0')
     assert.equal(uploader.uploads[0].asset.contentType, 'application/zip')
     assert.deepEqual(reporter.messages, ['Attached example.zip to v1.2.0'])
@@ -175,7 +196,10 @@ describe('publishing the release asset', () => {
   })
 
   it('refuses an integration without a version', async () => {
-    const tree = withFiles(INTEGRATION, { 'custom_components/example/manifest.json': '{"domain":"example"}', 'pyproject.toml': undefined })
+    const tree = withFiles(INTEGRATION, {
+'custom_components/example/manifest.json': '{"domain":"example"}',
+'pyproject.toml': undefined
+})
     await assert.rejects(publish(tree).run, /declares no version at v1.2.0/)
   })
 
@@ -184,7 +208,10 @@ describe('publishing the release asset', () => {
     assert.equal((await run).asset, undefined)
     assert.equal(uploader.uploads.length, 0)
     assert.match(reporter.messages[0], /does not declare zip_release/)
-    const theme = publish({ 'hacs.json': '{"name":"T"}', 'themes/dark.yaml': '' }, 'v1')
+    const theme = publish({
+'hacs.json': '{"name":"T"}',
+'themes/dark.yaml': ''
+}, 'v1')
     await theme.run
     assert.equal(theme.reporter.messages[0], 'The Home Assistant Marketplace installs a theme from the repository, so v1 needs no asset')
   })

@@ -15,6 +15,7 @@ export function parseIntegrationManifest(text: string, path: string): Integratio
     throw new InvalidProjectError(`${path} is not valid JSON`)
   }
   const { domain, version } = (typeof declared === 'object' && declared !== null ? declared : {}) as Record<string, unknown>
+
   return {
     domain: typeof domain === 'string' ? domain : undefined,
     version: typeof version === 'string' ? version : undefined,

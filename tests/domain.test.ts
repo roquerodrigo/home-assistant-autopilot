@@ -26,7 +26,12 @@ const manifest = (declared: Record<string, unknown>): MarketplaceManifest => par
 
 describe('the marketplace manifest', () => {
   it('reads the keys it knows', () => {
-    assert.deepEqual(manifest({ content_in_root: true, filename: 'a.zip', name: 'A', zip_release: true }), {
+    assert.deepEqual(manifest({
+content_in_root: true,
+filename: 'a.zip',
+name: 'A',
+zip_release: true
+}), {
       contentInRoot: true,
       filename: 'a.zip',
       name: 'A',
@@ -36,7 +41,11 @@ describe('the marketplace manifest', () => {
   })
 
   it('names the keys the Home Assistant Marketplace no longer reads', () => {
-    assert.deepEqual(manifest({ hacs: '2.0.5', name: 'A', render_readme: true }).obsoleteKeys.map(({ key }) => key), ['hacs', 'render_readme'])
+    assert.deepEqual(manifest({
+hacs: '2.0.5',
+name: 'A',
+render_readme: true
+}).obsoleteKeys.map(({ key }) => key), ['hacs', 'render_readme'])
   })
 
   it('refuses what is not a JSON object', () => {
@@ -54,12 +63,21 @@ describe('the marketplace manifest', () => {
 
 describe('the integration manifest', () => {
   it('reads the domain and the version', () => {
-    assert.deepEqual(parseIntegrationManifest('{"domain":"a","version":"1.0.0"}', 'm.json'), { domain: 'a', version: '1.0.0' })
+    assert.deepEqual(parseIntegrationManifest('{"domain":"a","version":"1.0.0"}', 'm.json'), {
+domain: 'a',
+version: '1.0.0'
+})
   })
 
   it('ignores values that are not text', () => {
-    assert.deepEqual(parseIntegrationManifest('{"domain":1}', 'm.json'), { domain: undefined, version: undefined })
-    assert.deepEqual(parseIntegrationManifest('null', 'm.json'), { domain: undefined, version: undefined })
+    assert.deepEqual(parseIntegrationManifest('{"domain":1}', 'm.json'), {
+domain: undefined,
+version: undefined
+})
+    assert.deepEqual(parseIntegrationManifest('null', 'm.json'), {
+domain: undefined,
+version: undefined
+})
   })
 
   it('refuses invalid JSON', () => {
@@ -96,7 +114,12 @@ describe('detecting the project', () => {
     const project = detect({
       '.github/workflows/ci.yml': '',
       '__init__.py': '',
-      'hacs.json': JSON.stringify({ content_in_root: true, filename: 'root.zip', name: 'Root', zip_release: true }),
+      'hacs.json': JSON.stringify({
+content_in_root: true,
+filename: 'root.zip',
+name: 'Root',
+zip_release: true
+}),
       'manifest.json': '{"domain":"root","version":"1.0.0"}',
     })
     assert.equal(project.category, 'integration')
@@ -107,48 +130,85 @@ describe('detecting the project', () => {
   })
 
   it('finds a theme under themes or at the root', () => {
-    assert.equal(detect({ 'hacs.json': '{"name":"T"}', 'themes/dark.yaml': 'dark: {}' }).category, 'theme')
-    assert.equal(detect({ 'dark.yml': 'dark: {}', 'hacs.json': '{"name":"T","content_in_root":true}' }).installedFiles[0].path, 'dark.yml')
+    assert.equal(detect({
+'hacs.json': '{"name":"T"}',
+'themes/dark.yaml': 'dark: {}'
+}).category, 'theme')
+    assert.equal(detect({
+'dark.yml': 'dark: {}',
+'hacs.json': '{"name":"T","content_in_root":true}'
+}).installedFiles[0].path, 'dark.yml')
   })
 
   it('prefers the dashboard module named in hacs.json over a YAML file at the root', () => {
-    const project = detect({ '.pre-commit-config.yaml': '', 'card.js': '', 'example.yaml': '', 'hacs.json': '{"name":"C","filename":"card.js","content_in_root":true}' })
+    const project = detect({
+'.pre-commit-config.yaml': '',
+'card.js': '',
+'example.yaml': '',
+'hacs.json': '{"name":"C","filename":"card.js","content_in_root":true}'
+})
     assert.equal(project.category, 'dashboard')
   })
 
   it('ignores hidden YAML files when looking for a theme', () => {
-    assert.equal(detect({ '.yamllint.yaml': '', 'dark.yaml': '', 'hacs.json': '{"name":"T","content_in_root":true}' }).installedFiles[0].path, 'dark.yaml')
+    assert.equal(detect({
+'.yamllint.yaml': '',
+'dark.yaml': '',
+'hacs.json': '{"name":"T","content_in_root":true}'
+}).installedFiles[0].path, 'dark.yaml')
   })
 
   it('refuses more than one theme', () => {
-    assert.throws(() => detect({ 'hacs.json': '{}', 'themes/a.yaml': '', 'themes/b.yaml': '' }), /a repository holds one theme, but there are 2/)
+    assert.throws(() => detect({
+'hacs.json': '{}',
+'themes/a.yaml': '',
+'themes/b.yaml': ''
+}), /a repository holds one theme, but there are 2/)
   })
 
   it('finds a template named in hacs.json', () => {
-    const project = detect({ 'hacs.json': '{"name":"M","filename":"macros.jinja"}', 'macros.jinja': '{% macro a() %}{% endmacro %}' })
+    const project = detect({
+'hacs.json': '{"name":"M","filename":"macros.jinja"}',
+'macros.jinja': '{% macro a() %}{% endmacro %}'
+})
     assert.equal(project.category, 'template')
     assert.equal(project.releaseAsset, undefined)
   })
 
   it('refuses a template that is not at the root', () => {
-    assert.throws(() => detect({ 'hacs.json': '{"filename":"macros.jinja"}', 'src/macros.jinja': '' }), /macros.jinja, named in hacs.json, is not at the root/)
+    assert.throws(() => detect({
+'hacs.json': '{"filename":"macros.jinja"}',
+'src/macros.jinja': ''
+}), /macros.jinja, named in hacs.json, is not at the root/)
   })
 
   it('finds a dashboard module named in hacs.json', () => {
     const project = detect(DASHBOARD)
     assert.equal(project.category, 'dashboard')
-    assert.deepEqual(project.releaseAsset, { kind: 'file', name: 'example-card.js', path: 'example-card.js' })
+    assert.deepEqual(project.releaseAsset, {
+kind: 'file',
+name: 'example-card.js',
+path: 'example-card.js'
+})
     assert.deepEqual(project.installedFiles.map((file) => file.path), ['example-card.js'])
   })
 
   it('finds a dashboard module named after the repository, in dist with what it loads', () => {
-    const project = detect({ 'dist/card.umd.js': '', 'dist/image.png': '', 'hacs.json': '{"name":"Card"}', 'src/card.ts': '' }, 'card')
+    const project = detect({
+'dist/card.umd.js': '',
+'dist/image.png': '',
+'hacs.json': '{"name":"Card"}',
+'src/card.ts': ''
+}, 'card')
     assert.equal(project.releaseAsset?.name, 'card.umd.js')
     assert.deepEqual(project.installedFiles.map((file) => file.path), ['dist/card.umd.js', 'dist/image.png'])
   })
 
   it('drops the lovelace- prefix of the repository name', () => {
-    assert.equal(detect({ 'card.js': '', 'hacs.json': '{"name":"Card"}' }, 'lovelace-card').releaseAsset?.name, 'card.js')
+    assert.equal(detect({
+'card.js': '',
+'hacs.json': '{"name":"Card"}'
+}, 'lovelace-card').releaseAsset?.name, 'card.js')
   })
 
   it('refuses a dashboard module named in hacs.json that is missing', () => {
@@ -156,17 +216,27 @@ describe('detecting the project', () => {
   })
 
   it('refuses a repository it cannot tell', () => {
-    assert.throws(() => detect({ 'hacs.json': '{"name":"Nothing"}', 'README.md': '' }), /cannot tell what this repository installs/)
+    assert.throws(() => detect({
+'hacs.json': '{"name":"Nothing"}',
+'README.md': ''
+}), /cannot tell what this repository installs/)
   })
 })
 
 describe('the project checks', () => {
-  const integrationManifest = { domain: 'example', version: '1.2.0' }
+  const integrationManifest = {
+domain: 'example',
+version: '1.2.0'
+}
 
   it('describe what the project installs', () => {
     assert.equal(describeProject(detect(INTEGRATION), integrationManifest), 'Integration `example`')
     assert.equal(describeProject(detect(DASHBOARD)), 'Dashboard module `example-card.js`')
-    assert.equal(describeProject({ ...detect(DASHBOARD), installedFiles: [], releaseAsset: undefined }), 'Dashboard module')
+    assert.equal(describeProject({
+...detect(DASHBOARD),
+installedFiles: [],
+releaseAsset: undefined
+}), 'Dashboard module')
   })
 
   it('pass a sound integration layout', () => {
@@ -174,7 +244,10 @@ describe('the project checks', () => {
   })
 
   it('fail a manifest without domain or version', () => {
-    const check = layoutCheck(detect(INTEGRATION), { domain: undefined, version: undefined })
+    const check = layoutCheck(detect(INTEGRATION), {
+domain: undefined,
+version: undefined
+})
     assert.deepEqual(check.findings.map((finding) => finding.message), [
       'The manifest declares no domain',
       'The manifest declares no version, and the Home Assistant Marketplace refuses to install it',
@@ -182,8 +255,14 @@ describe('the project checks', () => {
   })
 
   it('fail a domain in the wrong format or out of its directory', () => {
-    assert.match(layoutCheck(detect(INTEGRATION), { domain: 'Bad-Domain', version: '1' }).findings[0].message, /lowercase letters/)
-    assert.match(layoutCheck(detect(INTEGRATION), { domain: 'other', version: '1' }).findings[0].message, /differs from its directory/)
+    assert.match(layoutCheck(detect(INTEGRATION), {
+domain: 'Bad-Domain',
+version: '1'
+}).findings[0].message, /lowercase letters/)
+    assert.match(layoutCheck(detect(INTEGRATION), {
+domain: 'other',
+version: '1'
+}).findings[0].message, /differs from its directory/)
   })
 
   it('pass the layout of what is not an integration', () => {
@@ -197,7 +276,10 @@ describe('the project checks', () => {
   })
 
   it('fail hacs.json without name or with zip_release where it does not apply', () => {
-    const dashboard = detect({ ...DASHBOARD, 'hacs.json': '{"filename":"example-card.js","zip_release":true}' })
+    const dashboard = detect({
+...DASHBOARD,
+'hacs.json': '{"filename":"example-card.js","zip_release":true}'
+})
     assert.deepEqual(marketplaceManifestCheck(dashboard).findings.map((finding) => finding.message), [
       '`name` is required to enter the catalog',
       '`zip_release` only applies to integrations',
@@ -215,41 +297,87 @@ describe('the project checks', () => {
   })
 
   it('compare the declared versions', () => {
-    const agreeing = [{ path: 'a', version: '1.0.0' }, { path: 'b', version: '1.0.0' }]
+    const agreeing = [{
+path: 'a',
+version: '1.0.0'
+}, {
+path: 'b',
+version: '1.0.0'
+}]
     assert.equal(versionsCheck(agreeing).summary, '1.0.0 in a, b')
-    const check = versionsCheck([...agreeing, { path: 'c', version: '0.9.0' }])
+    const check = versionsCheck([...agreeing, {
+path: 'c',
+version: '0.9.0'
+}])
     assert.equal(check.outcome, 'failed')
-    assert.deepEqual(check.findings, [{ file: 'c', message: 'Declares 0.9.0, while a declares 1.0.0', severity: 'error' }])
+    assert.deepEqual(check.findings, [{
+file: 'c',
+message: 'Declares 0.9.0, while a declares 1.0.0',
+severity: 'error'
+}])
     assert.equal(versionsCheck([]).outcome, 'skipped')
   })
 
   it('measure what the Home Assistant Marketplace downloads', () => {
     assert.equal(downloadSizeCheck(detect(DASHBOARD)).summary, '1 file, 0.1 KiB')
-    const large = detect({ 'hacs.json': '{"filename":"m.jinja"}', 'm.jinja': 'x'.repeat(6 * 1024 * 1024) })
+    const large = detect({
+'hacs.json': '{"filename":"m.jinja"}',
+'m.jinja': 'x'.repeat(6 * 1024 * 1024)
+})
     assert.match(downloadSizeCheck(large).findings[0].message, /6.0 MiB, over the limit of 5.0 MiB/)
   })
 
   it('find the declarations that disagree with a release', () => {
-    assert.deepEqual(releaseVersionConflicts([{ path: 'a', version: '1.0.0' }, { path: 'b', version: '2.0.0' }], '2.0.0'), [{ path: 'a', version: '1.0.0' }])
+    assert.deepEqual(releaseVersionConflicts([{
+path: 'a',
+version: '1.0.0'
+}, {
+path: 'b',
+version: '2.0.0'
+}], '2.0.0'), [{
+path: 'a',
+version: '1.0.0'
+}])
   })
 })
 
 describe('the versions', () => {
   it('come from the manifest, pyproject.toml and package.json', () => {
     assert.deepEqual(versionDeclarationsOf({
-      integrationManifest: { manifest: { domain: 'a', version: '1.0.0' }, path: 'm.json' },
+      integrationManifest: {
+manifest: {
+domain: 'a',
+version: '1.0.0'
+},
+path: 'm.json'
+},
       packageJson: '{"version":"1.0.1"}',
       pyproject: '[project]\nversion = "1.0.2"\n',
     }), [
-      { path: 'm.json', version: '1.0.0' },
-      { path: 'pyproject.toml', version: '1.0.2' },
-      { path: 'package.json', version: '1.0.1' },
+      {
+path: 'm.json',
+version: '1.0.0'
+},
+      {
+path: 'pyproject.toml',
+version: '1.0.2'
+},
+      {
+path: 'package.json',
+version: '1.0.1'
+},
     ])
   })
 
   it('skip a dynamic or missing version', () => {
     assert.deepEqual(versionDeclarationsOf({
-      integrationManifest: { manifest: { domain: 'a', version: undefined }, path: 'm.json' },
+      integrationManifest: {
+manifest: {
+domain: 'a',
+version: undefined
+},
+path: 'm.json'
+},
       packageJson: '{"version":1}',
       pyproject: '[project]\nversion = "1.0.0"\ndynamic = ["version"]\n',
     }), [])
@@ -270,14 +398,42 @@ describe('the versions', () => {
 
 describe('the release asset', () => {
   it('has the content type of what it holds', () => {
-    assert.equal(contentTypeOf({ files: [], kind: 'archive', name: 'a.zip', root: '' }), 'application/zip')
-    assert.equal(contentTypeOf({ kind: 'file', name: 'a.js', path: 'a.js' }), 'text/javascript')
-    assert.equal(contentTypeOf({ kind: 'file', name: 'a.mjs.map', path: 'a' }), 'application/octet-stream')
+    assert.equal(contentTypeOf({
+files: [],
+kind: 'archive',
+name: 'a.zip',
+root: ''
+}), 'application/zip')
+    assert.equal(contentTypeOf({
+kind: 'file',
+name: 'a.js',
+path: 'a.js'
+}), 'text/javascript')
+    assert.equal(contentTypeOf({
+kind: 'file',
+name: 'a.mjs.map',
+path: 'a'
+}), 'application/octet-stream')
   })
 
   it('counts files against the limit', () => {
-    assert.equal(exceededLimit([{ path: 'a', size: 1 }, { path: 'b', size: 1 }], { bytes: 10, files: 1 }), '2 files, over the limit of 1')
-    assert.equal(exceededLimit([{ path: 'a', size: 1 }], { bytes: 10, files: 1 }), undefined)
+    assert.equal(exceededLimit([{
+path: 'a',
+size: 1
+}, {
+path: 'b',
+size: 1
+}], {
+bytes: 10,
+files: 1
+}), '2 files, over the limit of 1')
+    assert.equal(exceededLimit([{
+path: 'a',
+size: 1
+}], {
+bytes: 10,
+files: 1
+}), undefined)
   })
 })
 
@@ -291,8 +447,15 @@ describe('the project files', () => {
 
 describe('the validation report', () => {
   const report = new ValidationReport([
-    concludedCheck('First', [{ file: 'a.json', message: 'Broken | badly', severity: 'error' }], 'Fine'),
-    concludedCheck('Second', [{ message: 'Old', severity: 'warning' }], 'Fine'),
+    concludedCheck('First', [{
+file: 'a.json',
+message: 'Broken | badly',
+severity: 'error'
+}], 'Fine'),
+    concludedCheck('Second', [{
+message: 'Old',
+severity: 'warning'
+}], 'Fine'),
     skippedCheck('Third', 'Not here'),
   ])
 
