@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
+import type { ValidationCheck } from '../src/domain/validation-report.ts';
+
 import { ReleaseAssetError } from '../src/domain/errors.ts';
 import { detectProject } from '../src/domain/home-assistant-project.ts';
 import { parseMarketplaceManifest } from '../src/domain/marketplace-manifest.ts';
@@ -22,33 +24,36 @@ import { GitHubReleaseAssetUploader } from '../src/infrastructure/github-release
 import { GitHubRepositoryDirectory } from '../src/infrastructure/github-repository-directory.ts';
 import { HassfestValidator } from '../src/infrastructure/hassfest-validator.ts';
 import { LocalProjectSource } from '../src/infrastructure/local-project-source.ts';
+import { repositoryCoordinatesOf } from '../src/infrastructure/repository-coordinates.ts';
 import { ZipArchiver } from '../src/infrastructure/zip-archiver.ts';
 import { fakeGitHub, type FakeRepository, type RecordedRequest } from './fake-github.ts';
 import { DASHBOARD, filesOf, INTEGRATION, RecordingReporter, ScriptedRunner } from './support.ts';
 
 const integration = detectProject(
   filesOf(INTEGRATION),
-  parseMarketplaceManifest(INTEGRATION['hacs.json']),
+  parseMarketplaceManifest(INTEGRATION['hacs.json'] ?? ''),
   'example',
 );
 const dashboard = detectProject(
   filesOf(DASHBOARD),
-  parseMarketplaceManifest(DASHBOARD['hacs.json']),
+  parseMarketplaceManifest(DASHBOARD['hacs.json'] ?? ''),
   'example',
 );
 
-const octokitOn = (repository: FakeRepository, requests: RecordedRequest[] = []) =>
+const ignoreLog = (): void => undefined;
+
+const octokitOn = (repository: FakeRepository, requests: RecordedRequest[] = []): Octokit =>
   new Octokit({
     log: {
-      debug() {},
-      error() {},
-      info() {},
-      warn() {},
+      debug: ignoreLog,
+      error: ignoreLog,
+      info: ignoreLog,
+      warn: ignoreLog,
     },
     request: { fetch: fakeGitHub(repository, requests) },
   });
 
-const answered = (exitCode: number, output: string) =>
+const answered = (exitCode: number, output: string): ScriptedRunner =>
   new ScriptedRunner(() => ({
     exitCode,
     output,
@@ -74,7 +79,7 @@ describe('the process command runner', () => {
 
 describe('the local project source', () => {
   let directory: string;
-  const git = (...argumentList: string[]) =>
+  const git = (...argumentList: string[]): Buffer =>
     execFileSync('git', argumentList, {
       cwd: directory,
       stdio: 'pipe',
@@ -125,7 +130,10 @@ describe('the local project source', () => {
 
   it('reads a file, and nothing for a file that is missing', async () => {
     const source = new LocalProjectSource(directory, new ProcessCommandRunner());
-    assert.equal(Buffer.from((await source.read('hacs.json'))!).toString(), '{"name":"Example"}');
+    assert.equal(
+      Buffer.from((await source.read('hacs.json')) ?? []).toString(),
+      '{"name":"Example"}',
+    );
     assert.equal(await source.read('missing.json'), undefined);
   });
 
@@ -161,9 +169,9 @@ describe('running a container', () => {
         host: '/home/work',
       },
     });
-    const [{ argumentList, command, options }] = runner.commands;
-    assert.equal(command, 'docker');
-    assert.deepEqual(argumentList, [
+    const [recorded] = runner.commands;
+    assert.equal(recorded?.command, 'docker');
+    assert.deepEqual(recorded.argumentList, [
       'run',
       '--rm',
       '--platform',
@@ -174,7 +182,7 @@ describe('running a container', () => {
       '/home/work:/work',
       'image:1@sha256:abc',
     ]);
-    assert.deepEqual(options?.environment, { SECRET: 'value' });
+    assert.deepEqual(recorded.options?.environment, { SECRET: 'value' });
   });
 
   it('explains a machine that cannot run the image', async () => {
@@ -189,9 +197,8 @@ describe('running a container', () => {
       /Docker could not start: spawn docker ENOENT/,
     );
     const throwingText = {
-      run: async () => {
-        throw 'down';
-      },
+      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- The case under test is a rejection that is not an Error.
+      run: (): Promise<never> => Promise.reject('down'),
     };
     await assert.rejects(
       runContainer(throwingText, { dockerfile: 'FROM a' }),
@@ -206,7 +213,10 @@ describe('running a container', () => {
 });
 
 describe('the hassfest validator', () => {
-  const validate = (runner: ScriptedRunner, reporter = new RecordingReporter()) =>
+  const validate = (
+    runner: ScriptedRunner,
+    reporter = new RecordingReporter(),
+  ): Promise<ValidationCheck> =>
     new HassfestValidator(runner, '/work/example', reporter).validate(integration);
 
   it('mounts the checkout as the workspace of the pinned image', async () => {
@@ -215,9 +225,9 @@ describe('the hassfest validator', () => {
     const check = await validate(runner, reporter);
     assert.equal(check.outcome, 'passed');
     assert.equal(check.summary, 'The integration is valid');
-    assert.ok(runner.commands[0].argumentList.includes('/work/example:/github/workspace'));
+    assert.ok(runner.commands[0]?.argumentList.includes('/work/example:/github/workspace'));
     assert.match(
-      runner.commands[0].argumentList.at(-1)!,
+      runner.commands[0]?.argumentList.at(-1) ?? '',
       /^ghcr\.io\/home-assistant\/hassfest:[\d.]+@sha256:[0-9a-f]{64}$/,
     );
     assert.deepEqual(reporter.groups, [
@@ -252,13 +262,13 @@ describe('the hassfest validator', () => {
 
   it('fails with the end of the output when it reports nothing', async () => {
     const check = await validate(answered(2, 'Traceback\nKeyError\n'));
-    assert.equal(check.findings[0].message, 'Hassfest exited with 2: Traceback\nKeyError');
+    assert.equal(check.findings[0]?.message, 'Hassfest exited with 2: Traceback\nKeyError');
   });
 
   it('fails when Docker is unavailable', async () => {
     const check = await validate(new ScriptedRunner(() => new Error('spawn docker ENOENT')));
     assert.equal(check.outcome, 'failed');
-    assert.match(check.findings[0].message, /Docker could not start/);
+    assert.match(check.findings[0]?.message ?? '', /Docker could not start/);
   });
 });
 
@@ -268,7 +278,7 @@ describe('the catalog validator', () => {
     repository: 'owner/example',
     token: 'secret',
   };
-  const validate = (runner: ScriptedRunner, project = integration) =>
+  const validate = (runner: ScriptedRunner, project = integration): Promise<ValidationCheck> =>
     new CatalogValidator(runner, target, new RecordingReporter()).validate(project);
 
   it('runs the pinned image against the commit, with the token in the environment', async () => {
@@ -278,10 +288,14 @@ describe('the catalog validator', () => {
     );
     const check = await validate(runner, dashboard);
     assert.equal(check.summary, '2 checks passed');
-    const [{ argumentList, options }] = runner.commands;
-    assert.ok(!argumentList.includes('secret'));
-    assert.match(argumentList.at(-1), /^ghcr\.io\/hacs\/action:main@sha256:[0-9a-f]{64}$/);
-    assert.deepEqual(options?.environment, {
+    const [recorded] = runner.commands;
+    assert.ok(recorded);
+    assert.ok(!recorded.argumentList.includes('secret'));
+    assert.match(
+      recorded.argumentList.at(-1) ?? '',
+      /^ghcr\.io\/hacs\/action:main@sha256:[0-9a-f]{64}$/,
+    );
+    assert.deepEqual(recorded.options?.environment, {
       CATEGORY: 'plugin',
       INPUT_GITHUB_TOKEN: 'secret',
       INPUT_REPOSITORY: 'owner/example',
@@ -345,19 +359,19 @@ describe('the catalog validator', () => {
     const check = await validate(answered(1, '::WARNING:: Slow\nKilled'));
     assert.equal(check.outcome, 'failed');
     assert.equal(
-      check.findings[1].message,
+      check.findings[1]?.message,
       'The catalog checks exited with 1: ::WARNING:: Slow\nKilled',
     );
   });
 
   it('fails with the end of the output when it reports nothing', async () => {
     const check = await validate(answered(1, 'Killed'));
-    assert.equal(check.findings[0].message, 'The catalog checks exited with 1: Killed');
+    assert.equal(check.findings[0]?.message, 'The catalog checks exited with 1: Killed');
   });
 
   it('fails when Docker is unavailable', async () => {
     const check = await validate(answered(1, 'exec format error'));
-    assert.match(check.findings[0].message, /cannot run linux\/amd64 images/);
+    assert.match(check.findings[0]?.message ?? '', /cannot run linux\/amd64 images/);
   });
 
   it('counts one check', async () => {
@@ -394,7 +408,7 @@ describe('the GitHub project source', () => {
         size: 2,
       },
     ]);
-    assert.equal(Buffer.from((await source.read('a/b.txt'))!).toString(), 'hello');
+    assert.equal(Buffer.from((await source.read('a/b.txt')) ?? []).toString(), 'hello');
     assert.equal(await source.read('missing'), undefined);
     assert.deepEqual(
       requests.map((request) => request.path),
@@ -405,6 +419,19 @@ describe('the GitHub project source', () => {
   it('refuses a tree too large to read', async () => {
     const source = new GitHubProjectSource(octokitOn({ truncated: true }), 'owner/example', 'v1');
     await assert.rejects(source.files(), /too large/);
+  });
+});
+
+describe('the repository coordinates', () => {
+  it('splits the owner and the name', () => {
+    assert.deepEqual(repositoryCoordinatesOf('owner/example'), {
+      owner: 'owner',
+      repo: 'example',
+    });
+  });
+
+  it('refuses a repository without a name', () => {
+    assert.throws(() => repositoryCoordinatesOf('example'), /owner\/name, not "example"/);
   });
 });
 
@@ -472,8 +499,8 @@ describe('the GitHub release asset uploader', () => {
         'POST uploads.github.com releases/3/assets',
       ],
     );
-    assert.match(requests[3].search, /^\?name=example\.zip/);
-    assert.equal(Buffer.from(requests[3].body!).toString(), 'zip');
+    assert.match(requests[3]?.search ?? '', /^\?name=example\.zip/);
+    assert.equal(Buffer.from(requests[3]?.body ?? []).toString(), 'zip');
   });
 
   it('uploads next to no previous asset', async () => {
@@ -507,7 +534,9 @@ describe('the GitHub release asset uploader', () => {
 
   it('lets other API errors through', async () => {
     const failing = new Octokit({
-      request: { fetch: async () => new Response('{"message":"boom"}', { status: 500 }) },
+      request: {
+        fetch: () => Promise.resolve(new Response('{"message":"boom"}', { status: 500 })),
+      },
       retry: { enabled: false },
     });
     const uploader = new GitHubReleaseAssetUploader(failing, 'owner/example');
@@ -529,7 +558,7 @@ describe('the zip archiver', () => {
     ]);
     const entries = unzipSync(archive);
     assert.deepEqual(Object.keys(entries), ['a.txt', 'b/second.txt']);
-    assert.equal(Buffer.from(entries['b/second.txt']).toString(), 'second');
+    assert.equal(Buffer.from(entries['b/second.txt'] ?? []).toString(), 'second');
   });
 
   it('writes the same bytes for the same entries', () => {

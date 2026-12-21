@@ -3,6 +3,8 @@ import type { Octokit } from '@octokit/rest';
 import type { ReleaseAssetUpload, ReleaseAssetUploader } from '../application/ports.ts';
 
 import { ReleaseAssetError } from '../domain/errors.ts';
+import { isRecord } from '../domain/record.ts';
+import { repositoryCoordinatesOf } from './repository-coordinates.ts';
 
 export class GitHubReleaseAssetUploader implements ReleaseAssetUploader {
   private readonly octokit: Octokit;
@@ -11,7 +13,7 @@ export class GitHubReleaseAssetUploader implements ReleaseAssetUploader {
 
   constructor(octokit: Octokit, repository: string) {
     this.octokit = octokit;
-    const [owner, repo] = repository.split('/');
+    const { owner, repo } = repositoryCoordinatesOf(repository);
     this.owner = owner;
     this.repo = repo;
   }
@@ -27,7 +29,7 @@ export class GitHubReleaseAssetUploader implements ReleaseAssetUploader {
         tag,
       })
       .catch((error: unknown) => {
-        if ((error as { status?: number }).status === 404) {
+        if (isRecord(error) && error.status === 404) {
           throw new ReleaseAssetError(
             `${tag} has no published release, and the Home Assistant Marketplace only installs published releases`,
           );
@@ -48,6 +50,7 @@ export class GitHubReleaseAssetUploader implements ReleaseAssetUploader {
     }
     const { data } = await this.octokit.repos.uploadReleaseAsset({
       ...target,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Octokit types a binary body as text, yet sends its bytes unchanged.
       data: asset.content as unknown as string,
       headers: {
         'content-length': asset.content.byteLength,

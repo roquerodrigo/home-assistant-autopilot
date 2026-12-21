@@ -11,8 +11,8 @@ export interface CommandLineDependencies {
 }
 
 export interface CommandLineOutput {
-  error(text: string): void;
-  write(text: string): void;
+  error: (text: string) => void;
+  write: (text: string) => void;
 }
 
 const USAGE = `Usage: home-assistant-autopilot <command> [options]
@@ -71,7 +71,7 @@ export async function runCommandLine(
       reporter: reporterOn(output),
       repository: values.repository ?? required(environment, 'GITHUB_REPOSITORY', '--repository'),
       runner: dependencies.runner,
-      token: environment.GITHUB_TOKEN || required(environment, 'GH_TOKEN', 'GITHUB_TOKEN'),
+      token: tokenOf(environment),
     });
     if (command === 'publish') {
       if (!values.tag) {
@@ -127,4 +127,12 @@ function required(
   }
 
   return value;
+}
+
+function tokenOf(environment: Record<string, string | undefined>): string {
+  if (environment.GITHUB_TOKEN) {
+    return environment.GITHUB_TOKEN;
+  }
+
+  return required(environment, 'GH_TOKEN', 'GITHUB_TOKEN');
 }

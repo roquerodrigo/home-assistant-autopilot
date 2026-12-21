@@ -11,11 +11,11 @@ export interface CommandResult {
 }
 
 export interface CommandRunner {
-  run(
+  run: (
     command: string,
     argumentList: readonly string[],
     options?: CommandOptions,
-  ): Promise<CommandResult>;
+  ) => Promise<CommandResult>;
 }
 
 export class ProcessCommandRunner implements CommandRunner {

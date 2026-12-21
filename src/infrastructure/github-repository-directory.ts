@@ -2,6 +2,8 @@ import type { Octokit } from '@octokit/rest';
 
 import type { RepositoryDescription, RepositoryDirectory } from '../application/ports.ts';
 
+import { repositoryCoordinatesOf } from './repository-coordinates.ts';
+
 export class GitHubRepositoryDirectory implements RepositoryDirectory {
   private description: Promise<RepositoryDescription> | undefined;
   private readonly octokit: Octokit;
@@ -13,7 +15,7 @@ export class GitHubRepositoryDirectory implements RepositoryDirectory {
   }
 
   describe(): Promise<RepositoryDescription> {
-    const [owner, repo] = this.repository.split('/');
+    const { owner, repo } = repositoryCoordinatesOf(this.repository);
     this.description ??= this.octokit.repos
       .get({
         owner,

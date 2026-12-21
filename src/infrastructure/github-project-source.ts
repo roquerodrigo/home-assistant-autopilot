@@ -3,6 +3,8 @@ import type { Octokit } from '@octokit/rest';
 import type { ProjectSource } from '../application/ports.ts';
 import type { ProjectFile } from '../domain/project-file.ts';
 
+import { repositoryCoordinatesOf } from './repository-coordinates.ts';
+
 interface TreeEntry {
   sha: string;
   size: number;
@@ -18,7 +20,7 @@ export class GitHubProjectSource implements ProjectSource {
   constructor(octokit: Octokit, repository: string, ref: string) {
     this.octokit = octokit;
     this.ref = ref;
-    const [owner, repo] = repository.split('/');
+    const { owner, repo } = repositoryCoordinatesOf(repository);
     this.owner = owner;
     this.repo = repo;
   }
@@ -60,17 +62,17 @@ export class GitHubProjectSource implements ProjectSource {
       throw new Error(`the tree of ${this.ref} is too large to read through the GitHub API`);
     }
 
-    return new Map(
-      tree.tree
-        .filter((entry) => entry.type === 'blob' && entry.path && entry.sha)
-        .map((entry) => [
-          entry.path,
-          {
-            sha: entry.sha,
-            size: entry.size ?? 0,
-          },
-        ]),
-    );
+    const entries = new Map<string, TreeEntry>();
+    for (const entry of tree.tree) {
+      if (entry.type === 'blob' && entry.path && entry.sha) {
+        entries.set(entry.path, {
+          sha: entry.sha,
+          size: entry.size ?? 0,
+        });
+      }
+    }
+
+    return entries;
   }
 
   private tree(): Promise<Map<string, TreeEntry>> {

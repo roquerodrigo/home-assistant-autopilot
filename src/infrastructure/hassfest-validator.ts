@@ -57,7 +57,7 @@ export class HassfestValidator implements ExternalValidator {
     const findings: Finding[] = lines.flatMap((line) => {
       const [, severity, message] = REPORTED_PROBLEM.exec(line) ?? [];
 
-      return severity
+      return severity !== undefined && message !== undefined
         ? [
             {
               file: project.integrationManifestPath,

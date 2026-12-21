@@ -8,8 +8,11 @@ import type {
   ReleaseAssetUploader,
 } from '../src/application/ports.ts';
 
-import { PublishReleaseAsset } from '../src/application/publish-release-asset.ts';
-import { ValidateProject } from '../src/application/validate-project.ts';
+import {
+  type PublishOutcome,
+  PublishReleaseAsset,
+} from '../src/application/publish-release-asset.ts';
+import { ValidateProject, type ValidationOutcome } from '../src/application/validate-project.ts';
 import { ReleaseAssetError } from '../src/domain/errors.ts';
 import {
   DASHBOARD,
@@ -21,6 +24,20 @@ import {
   RecordingReporter,
   withFiles,
 } from './support.ts';
+
+interface AssetPublication {
+  archiver: RecordingArchiver;
+  refs: string[];
+  reporter: RecordingReporter;
+  run: Promise<PublishOutcome>;
+  uploader: RecordingUploader;
+}
+
+interface ProjectValidation {
+  catalog: PassingValidator;
+  hassfest: PassingValidator;
+  run: Promise<ValidationOutcome>;
+}
 
 class RecordingArchiver implements Archiver {
   entries: readonly ArchiveEntry[] = [];
@@ -35,18 +52,18 @@ class RecordingArchiver implements Archiver {
 class RecordingUploader implements ReleaseAssetUploader {
   uploads: { asset: ReleaseAssetUpload; tag: string }[] = [];
 
-  async upload(tag: string, asset: ReleaseAssetUpload): Promise<string> {
+  upload(tag: string, asset: ReleaseAssetUpload): Promise<string> {
     this.uploads.push({
       asset,
       tag,
     });
 
-    return `https://example.test/${asset.name}`;
+    return Promise.resolve(`https://example.test/${asset.name}`);
   }
 }
 
 describe('validating a project', () => {
-  const validate = (tree: FileTree, repositoryPrivate = false) => {
+  const validate = (tree: FileTree, repositoryPrivate = false): ProjectValidation => {
     const hassfest = new PassingValidator('Hassfest');
     const catalog = new PassingValidator('Catalog');
     const run = new ValidateProject({
@@ -102,10 +119,7 @@ describe('validating a project', () => {
     const { catalog, run } = validate(INTEGRATION, true);
     const check = (await run).report.checks.find((candidate) => candidate.name === 'Catalog');
     assert.equal(check?.outcome, 'skipped');
-    assert.equal(
-      check?.summary,
-      'A private repository cannot enter the Home Assistant Marketplace',
-    );
+    assert.equal(check.summary, 'A private repository cannot enter the Home Assistant Marketplace');
     assert.equal(catalog.validated.length, 0);
   });
 
@@ -122,7 +136,7 @@ describe('validating a project', () => {
     assert.equal(project, undefined);
     assert.equal(report.failed, true);
     assert.equal(
-      report.checks[0].findings[0].message,
+      report.checks[0]?.findings[0]?.message,
       'There is no hacs.json at the root, which every Home Assistant Marketplace repository needs',
     );
     assert.deepEqual(
@@ -133,9 +147,7 @@ describe('validating a project', () => {
 
   it('lets an unexpected error through', async () => {
     const source = new MemoryProjectSource(INTEGRATION);
-    source.files = async () => {
-      throw new Error('disk failure');
-    };
+    source.files = () => Promise.reject(new Error('disk failure'));
     const run = new ValidateProject({
       catalog: new PassingValidator('Catalog'),
       directory: new FixedDirectory(),
@@ -147,7 +159,7 @@ describe('validating a project', () => {
 });
 
 describe('publishing the release asset', () => {
-  const publish = (tree: FileTree, tag = 'v1.2.0') => {
+  const publish = (tree: FileTree, tag = 'v1.2.0'): AssetPublication => {
     const archiver = new RecordingArchiver();
     const reporter = new RecordingReporter();
     const uploader = new RecordingUploader();
@@ -187,7 +199,7 @@ describe('publishing the release asset', () => {
       name: 'example.zip',
       url: 'https://example.test/example.zip',
     });
-    assert.equal(uploader.uploads[0].tag, 'v1.2.0');
+    assert.equal(uploader.uploads[0]?.tag, 'v1.2.0');
     assert.equal(uploader.uploads[0].asset.contentType, 'application/zip');
     assert.deepEqual(reporter.messages, ['Attached example.zip to v1.2.0']);
   });
@@ -214,10 +226,10 @@ describe('publishing the release asset', () => {
     assert.equal(asset?.name, 'example-card.js');
     assert.equal(domain, undefined);
     assert.equal(
-      Buffer.from(uploader.uploads[0].asset.content).toString(),
+      Buffer.from(uploader.uploads[0]?.asset.content ?? []).toString(),
       DASHBOARD['example-card.js'],
     );
-    assert.equal(uploader.uploads[0].asset.contentType, 'text/javascript');
+    assert.equal(uploader.uploads[0]?.asset.contentType, 'text/javascript');
   });
 
   it('refuses a tag the manifest disagrees with', async () => {
@@ -246,7 +258,7 @@ describe('publishing the release asset', () => {
     );
     assert.equal((await run).asset, undefined);
     assert.equal(uploader.uploads.length, 0);
-    assert.match(reporter.messages[0], /does not declare zip_release/);
+    assert.match(reporter.messages[0] ?? '', /does not declare zip_release/);
     const theme = publish(
       {
         'hacs.json': '{"name":"T"}',

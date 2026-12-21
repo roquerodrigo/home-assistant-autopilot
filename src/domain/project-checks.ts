@@ -111,18 +111,20 @@ export function layoutCheck(
 export function marketplaceManifestCheck(project: HomeAssistantProject): ValidationCheck {
   const { category, manifest } = project;
   const findings: Finding[] = [];
-  const error = (message: string) =>
+  const error = (message: string): void => {
     findings.push({
       file: MARKETPLACE_MANIFEST_PATH,
       message,
       severity: 'error',
     });
-  const warning = (message: string) =>
+  };
+  const warning = (message: string): void => {
     findings.push({
       file: MARKETPLACE_MANIFEST_PATH,
       message,
       severity: 'warning',
     });
+  };
   if (!manifest.name) {
     error('`name` is required to enter the catalog');
   }

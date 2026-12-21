@@ -23,7 +23,7 @@ import { versionDeclarationsOf, versionOfTag } from '../src/domain/version-decla
 import { DASHBOARD, filesOf, type FileTree, INTEGRATION, withFiles } from './support.ts';
 
 const detect = (tree: FileTree, repositoryName = 'example'): HomeAssistantProject =>
-  detectProject(filesOf(tree), parseMarketplaceManifest(tree['hacs.json']), repositoryName);
+  detectProject(filesOf(tree), parseMarketplaceManifest(tree['hacs.json'] ?? ''), repositoryName);
 
 const manifest = (declared: Record<string, unknown>): MarketplaceManifest =>
   parseMarketplaceManifest(JSON.stringify(declared));
@@ -116,7 +116,7 @@ describe('detecting the project', () => {
       ],
     );
     assert.equal(project.releaseAsset?.kind, 'archive');
-    assert.equal(project.releaseAsset?.name, 'example.zip');
+    assert.equal(project.releaseAsset.name, 'example.zip');
   });
 
   it('ships no zip without zip_release or a zip filename', () => {
@@ -176,7 +176,7 @@ describe('detecting the project', () => {
       detect({
         'dark.yml': 'dark: {}',
         'hacs.json': '{"name":"T","content_in_root":true}',
-      }).installedFiles[0].path,
+      }).installedFiles[0]?.path,
       'dark.yml',
     );
   });
@@ -197,7 +197,7 @@ describe('detecting the project', () => {
         '.yamllint.yaml': '',
         'dark.yaml': '',
         'hacs.json': '{"name":"T","content_in_root":true}',
-      }).installedFiles[0].path,
+      }).installedFiles[0]?.path,
       'dark.yaml',
     );
   });
@@ -342,14 +342,14 @@ describe('the project checks', () => {
       layoutCheck(detect(INTEGRATION), {
         domain: 'Bad-Domain',
         version: '1',
-      }).findings[0].message,
+      }).findings[0]?.message ?? '',
       /lowercase letters/,
     );
     assert.match(
       layoutCheck(detect(INTEGRATION), {
         domain: 'other',
         version: '1',
-      }).findings[0].message,
+      }).findings[0]?.message ?? '',
       /differs from its directory/,
     );
   });
@@ -376,7 +376,10 @@ describe('the project checks', () => {
     const integration = detect(
       withFiles(INTEGRATION, { 'hacs.json': '{"name":"E","zip_release":true}' }),
     );
-    assert.match(marketplaceManifestCheck(integration).findings[0].message, /needs `filename`/);
+    assert.match(
+      marketplaceManifestCheck(integration).findings[0]?.message ?? '',
+      /needs `filename`/,
+    );
   });
 
   it('warn about a filename nothing reads and about obsolete keys', () => {
@@ -429,7 +432,7 @@ describe('the project checks', () => {
       'm.jinja': 'x'.repeat(6 * 1024 * 1024),
     });
     assert.match(
-      downloadSizeCheck(large).findings[0].message,
+      downloadSizeCheck(large).findings[0]?.message ?? '',
       /6.0 MiB, over the limit of 5.0 MiB/,
     );
   });

@@ -92,10 +92,10 @@ export class CatalogValidator implements ExternalValidator {
 }
 
 function findingOf(line: string, passed: boolean): Finding | undefined {
-  const failed = FAILED.exec(line);
-  if (failed) {
+  const [, failedCheck, reason] = FAILED.exec(line) ?? [];
+  if (failedCheck !== undefined && reason !== undefined) {
     return {
-      message: `${failed[1]}: ${failed[2]}`,
+      message: `${failedCheck}: ${reason}`,
       severity: 'error',
     };
   }
