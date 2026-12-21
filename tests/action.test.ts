@@ -12,6 +12,7 @@ import {
   type FileTree,
   INTEGRATION,
   runnerWithDocker,
+  type ScriptedRunner,
   withFiles,
 } from './support.ts';
 
@@ -65,17 +66,15 @@ describe('the action', () => {
       'GITHUB_STEP_SUMMARY',
       'GITHUB_WORKSPACE',
     ]) {
-      delete process.env[name];
+      Reflect.deleteProperty(process.env, name);
     }
     process.exitCode = undefined;
   });
 
-  const run = async (dependencies: Parameters<typeof runAction>[0]) => {
-    const write = process.stdout.write;
+  const run = async (dependencies: Parameters<typeof runAction>[0]): Promise<void> => {
+    const write = process.stdout.write.bind(process.stdout);
     process.stdout.write = (chunk: string | Uint8Array, ...rest: never[]) =>
-      typeof chunk === 'string'
-        ? written.push(chunk) > 0
-        : write.call(process.stdout, chunk, ...rest);
+      typeof chunk === 'string' ? written.push(chunk) > 0 : write(chunk, ...rest);
     try {
       await runAction(dependencies);
     } finally {
@@ -83,7 +82,7 @@ describe('the action', () => {
     }
   };
 
-  const output = (name: string) =>
+  const output = (name: string): string | undefined =>
     new RegExp(`^${name}<<(\\S+)\\n([^]*?)\\n?\\1$`, 'm').exec(
       readFileSync(outputFile, 'utf8'),
     )?.[2];
@@ -92,7 +91,7 @@ describe('the action', () => {
     tree: FileTree,
     hassfestOutput = 'Validating',
     repository: FakeRepository = {},
-  ) => {
+  ): Promise<ScriptedRunner> => {
     checkout = checkoutOf(tree);
     process.env.GITHUB_WORKSPACE = checkout;
     const runner = runnerWithDocker((argumentList) =>
@@ -122,17 +121,15 @@ describe('the action', () => {
     assert.match(readFileSync(summaryFile, 'utf8'), /\| Hassfest \| ✅ Passed \|/);
     assert.equal(runner.commands.filter((command) => command.command === 'docker').length, 2);
     const catalog = runner.commands.find((command) => command.options?.environment?.CATEGORY);
-    assert.match(catalog!.options!.environment!.REPOSITORY_REF, /^[0-9a-f]{40}$/);
+    assert.match(catalog?.options?.environment?.REPOSITORY_REF ?? '', /^[0-9a-f]{40}$/);
   });
 
   it('stops workflow commands in the output of a validator', async () => {
     await validate(INTEGRATION, '::error::not an annotation');
     const lines = written.join('').split('\n');
     const stop = lines.findIndex((line) => line.startsWith('::stop-commands::'));
-    const resume = lines.findIndex(
-      (line, index) =>
-        index > stop && line === `::${lines[stop].slice('::stop-commands::'.length)}::`,
-    );
+    const resumeToken = lines[stop]?.slice('::stop-commands::'.length) ?? '';
+    const resume = lines.indexOf(`::${resumeToken}::`, stop + 1);
     const echoed = lines.indexOf('::error::not an annotation');
     assert.ok(stop < echoed && echoed < resume);
   });

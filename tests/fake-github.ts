@@ -29,8 +29,8 @@ export function fakeGitHub(
   repository: FakeRepository,
   requests: RecordedRequest[] = [],
 ): typeof fetch {
-  return async (input, init) => {
-    const url = new URL(String(input));
+  return (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
     const method = init?.method ?? 'GET';
     const path = url.pathname.split('/').slice(4).join('/');
     requests.push({
@@ -42,10 +42,12 @@ export function fakeGitHub(
     });
     const { data, status = 200 } = answer(repository, method, path, url);
 
-    return new Response(status === 204 ? null : JSON.stringify(data), {
-      headers: { 'content-type': 'application/json' },
-      status,
-    });
+    return Promise.resolve(
+      new Response(status === 204 ? null : JSON.stringify(data), {
+        headers: { 'content-type': 'application/json' },
+        status,
+      }),
+    );
   };
 }
 
@@ -56,7 +58,7 @@ function answer(
   url: URL,
 ): { data?: unknown; status?: number } {
   const files = repository.files ?? {};
-  const paths = Object.keys(files);
+  const entries = Object.entries(files);
   if (method === 'GET' && path === '') {
     return {
       data: {
@@ -77,10 +79,10 @@ function answer(
             sha: 'directory',
             type: 'tree',
           },
-          ...paths.map((file, index) => ({
+          ...entries.map(([file, content], index) => ({
             path: file,
             sha: `blob-${index}`,
-            size: Buffer.byteLength(files[file]),
+            size: Buffer.byteLength(content),
             type: 'blob',
           })),
         ],
@@ -89,11 +91,14 @@ function answer(
     };
   }
   if (method === 'GET' && path.startsWith('git/blobs/blob-')) {
-    const file = paths[Number(path.slice('git/blobs/blob-'.length))];
+    const entry = entries[Number(path.slice('git/blobs/blob-'.length))];
+    if (!entry) {
+      return NOT_FOUND;
+    }
 
     return {
       data: {
-        content: Buffer.from(files[file]).toString('base64'),
+        content: Buffer.from(entry[1]).toString('base64'),
         encoding: 'base64',
       },
     };
@@ -121,7 +126,7 @@ function answer(
     return { status: 204 };
   }
   if (method === 'POST' && url.hostname === 'uploads.github.com') {
-    const name = url.searchParams.get('name');
+    const name = url.searchParams.get('name') ?? '';
 
     return {
       data: {

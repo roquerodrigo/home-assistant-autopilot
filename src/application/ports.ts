@@ -8,16 +8,16 @@ export interface ArchiveEntry {
 }
 
 export interface Archiver {
-  archive(entries: readonly ArchiveEntry[]): Uint8Array;
+  archive: (entries: readonly ArchiveEntry[]) => Uint8Array;
 }
 
 export interface ExternalValidator {
-  validate(project: HomeAssistantProject): Promise<ValidationCheck>;
+  validate: (project: HomeAssistantProject) => Promise<ValidationCheck>;
 }
 
 export interface ProjectSource {
-  files(): Promise<ProjectFile[]>;
-  read(path: string): Promise<Uint8Array | undefined>;
+  files: () => Promise<ProjectFile[]>;
+  read: (path: string) => Promise<Uint8Array | undefined>;
 }
 
 export interface ReleaseAssetUpload {
@@ -27,13 +27,13 @@ export interface ReleaseAssetUpload {
 }
 
 export interface ReleaseAssetUploader {
-  upload(tag: string, asset: ReleaseAssetUpload): Promise<string>;
+  upload: (tag: string, asset: ReleaseAssetUpload) => Promise<string>;
 }
 
 export interface Reporter {
-  group(title: string, lines: readonly string[]): void;
-  info(message: string): void;
-  warning(message: string): void;
+  group: (title: string, lines: readonly string[]) => void;
+  info: (message: string) => void;
+  warning: (message: string) => void;
 }
 
 export interface RepositoryDescription {
@@ -42,5 +42,5 @@ export interface RepositoryDescription {
 }
 
 export interface RepositoryDirectory {
-  describe(): Promise<RepositoryDescription>;
+  describe: () => Promise<RepositoryDescription>;
 }

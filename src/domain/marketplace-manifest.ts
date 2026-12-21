@@ -1,4 +1,5 @@
 import { InvalidProjectError } from './errors.ts';
+import { isRecord } from './record.ts';
 
 export const MARKETPLACE_MANIFEST_PATH = 'hacs.json';
 
@@ -27,22 +28,21 @@ export function parseMarketplaceManifest(text: string): MarketplaceManifest {
   } catch {
     throw new InvalidProjectError(`${MARKETPLACE_MANIFEST_PATH} is not valid JSON`);
   }
-  if (typeof declared !== 'object' || declared === null || Array.isArray(declared)) {
+  if (!isRecord(declared) || Array.isArray(declared)) {
     throw new InvalidProjectError(`${MARKETPLACE_MANIFEST_PATH} must hold a JSON object`);
   }
-  const keys = declared as Record<string, unknown>;
 
   return {
-    contentInRoot: optionalBoolean(keys, 'content_in_root'),
-    filename: optionalText(keys, 'filename'),
-    name: optionalText(keys, 'name'),
-    obsoleteKeys: Object.keys(OBSOLETE_KEYS)
-      .filter((key) => key in keys)
-      .map((key) => ({
+    contentInRoot: optionalBoolean(declared, 'content_in_root'),
+    filename: optionalText(declared, 'filename'),
+    name: optionalText(declared, 'name'),
+    obsoleteKeys: Object.entries(OBSOLETE_KEYS)
+      .filter(([key]) => key in declared)
+      .map(([key, reason]) => ({
         key,
-        reason: OBSOLETE_KEYS[key],
+        reason,
       })),
-    zipRelease: optionalBoolean(keys, 'zip_release'),
+    zipRelease: optionalBoolean(declared, 'zip_release'),
   };
 }
 

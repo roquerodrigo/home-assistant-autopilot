@@ -5,7 +5,21 @@ import { afterEach, describe, it } from 'node:test';
 import { runCommandLine } from '../src/cli.ts';
 import { HomeAssistantAutopilot } from '../src/home-assistant-autopilot.ts';
 import { fakeGitHub } from './fake-github.ts';
-import { checkoutOf, DASHBOARD, INTEGRATION, runnerWithDocker, withFiles } from './support.ts';
+import {
+  checkoutOf,
+  DASHBOARD,
+  INTEGRATION,
+  runnerWithDocker,
+  type ScriptedRunner,
+  withFiles,
+} from './support.ts';
+
+interface CommandLineRun {
+  errors: string;
+  exitCode: number;
+  runner: ScriptedRunner;
+  written: string;
+}
 
 const ENVIRONMENT = {
   GITHUB_REPOSITORY: 'owner/example',
@@ -28,7 +42,7 @@ describe('the command line', () => {
     argumentList: string[],
     environment: Record<string, string | undefined> = ENVIRONMENT,
     files = INTEGRATION,
-  ) => {
+  ): Promise<CommandLineRun> => {
     const written: string[] = [];
     const errors: string[] = [];
     const runner = runnerWithDocker(() => ({
@@ -64,7 +78,7 @@ describe('the command line', () => {
     };
   };
 
-  const checkout = (tree = INTEGRATION) => {
+  const checkout = (tree = INTEGRATION): string => {
     const directory = checkoutOf(tree);
     checkouts.push(directory);
 

@@ -51,7 +51,7 @@ export class PublishReleaseAsset {
       repository.name,
     );
     const domain = integrationManifest?.domain ?? project.directoryDomain;
-    if (project.category === 'integration' && !integrationManifest?.version) {
+    if (project.integrationManifestPath && !integrationManifest?.version) {
       throw new ReleaseAssetError(
         `${project.integrationManifestPath} declares no version at ${tag}, and the Home Assistant Marketplace refuses to install it`,
       );

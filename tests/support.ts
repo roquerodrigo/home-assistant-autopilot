@@ -65,8 +65,8 @@ export class FixedDirectory implements RepositoryDirectory {
     };
   }
 
-  async describe(): Promise<RepositoryDescription> {
-    return this.description;
+  describe(): Promise<RepositoryDescription> {
+    return Promise.resolve(this.description);
   }
 }
 
@@ -77,14 +77,14 @@ export class MemoryProjectSource implements ProjectSource {
     this.tree = tree;
   }
 
-  async files(): Promise<ProjectFile[]> {
-    return filesOf(this.tree);
+  files(): Promise<ProjectFile[]> {
+    return Promise.resolve(filesOf(this.tree));
   }
 
-  async read(path: string): Promise<Uint8Array | undefined> {
+  read(path: string): Promise<Uint8Array | undefined> {
     const content = this.tree[path];
 
-    return content === undefined ? undefined : Buffer.from(content);
+    return Promise.resolve(content === undefined ? undefined : Buffer.from(content));
   }
 }
 
@@ -96,10 +96,10 @@ export class PassingValidator implements ExternalValidator {
     this.name = name;
   }
 
-  async validate(project: HomeAssistantProject): Promise<ValidationCheck> {
+  validate(project: HomeAssistantProject): Promise<ValidationCheck> {
     this.validated.push(project);
 
-    return concludedCheck(this.name, [], 'Fine');
+    return Promise.resolve(concludedCheck(this.name, [], 'Fine'));
   }
 }
 
@@ -132,7 +132,7 @@ export class ScriptedRunner implements CommandRunner {
     this.answer = answer;
   }
 
-  async run(
+  run(
     command: string,
     argumentList: readonly string[],
     options?: CommandOptions,
@@ -143,11 +143,8 @@ export class ScriptedRunner implements CommandRunner {
       options,
     });
     const result = this.answer(command, argumentList);
-    if (result instanceof Error) {
-      throw result;
-    }
 
-    return result;
+    return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
   }
 }
 
@@ -157,7 +154,7 @@ export function checkoutOf(tree: FileTree): string {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), content);
   }
-  const git = (...argumentList: string[]) =>
+  const git = (...argumentList: string[]): Buffer =>
     execFileSync('git', argumentList, {
       cwd: directory,
       stdio: 'pipe',
@@ -203,7 +200,7 @@ export function withFiles(tree: FileTree, changes: Record<string, string | undef
   const changed: FileTree = { ...tree };
   for (const [path, content] of Object.entries(changes)) {
     if (content === undefined) {
-      delete changed[path];
+      Reflect.deleteProperty(changed, path);
     } else {
       changed[path] = content;
     }

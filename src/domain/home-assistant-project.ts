@@ -28,14 +28,15 @@ export function detectProject(
   }
   const integrationDomains = files
     .flatMap((file) => INTEGRATION_MANIFEST.exec(file.path)?.[1] ?? [])
-    .sort();
+    .toSorted();
   if (integrationDomains.length > 1) {
     throw new InvalidProjectError(
       `more than one integration under custom_components: ${integrationDomains.join(', ')}`,
     );
   }
-  if (integrationDomains.length === 1) {
-    return integrationProject(files, manifest, integrationDomains[0]);
+  const [integrationDomain] = integrationDomains;
+  if (integrationDomain !== undefined) {
+    return integrationProject(files, manifest, integrationDomain);
   }
   if (manifest.contentInRoot && files.some((file) => file.path === 'manifest.json')) {
     return rootIntegrationProject(files, manifest);

@@ -1,4 +1,5 @@
 import { InvalidProjectError } from './errors.ts';
+import { isRecord } from './record.ts';
 
 export interface IntegrationManifest {
   domain: string | undefined;
@@ -14,9 +15,7 @@ export function parseIntegrationManifest(text: string, path: string): Integratio
   } catch {
     throw new InvalidProjectError(`${path} is not valid JSON`);
   }
-  const { domain, version } = (
-    typeof declared === 'object' && declared !== null ? declared : {}
-  ) as Record<string, unknown>;
+  const { domain, version } = isRecord(declared) ? declared : {};
 
   return {
     domain: typeof domain === 'string' ? domain : undefined,

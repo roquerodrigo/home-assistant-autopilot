@@ -26,6 +26,8 @@ export interface HomeAssistantAutopilotOptions {
   token: string;
 }
 
+const ignoreLog = (): void => undefined;
+
 const consoleReporter: Reporter = {
   group: (title, lines) => {
     console.info([`${title}:`, ...lines.map((line) => `  ${line}`)].join('\n'));
@@ -58,10 +60,10 @@ export class HomeAssistantAutopilot {
     this.octokit = new Octokit({
       auth: options.token,
       log: {
-        debug() {},
-        error() {},
-        info() {},
-        warn() {},
+        debug: ignoreLog,
+        error: ignoreLog,
+        info: ignoreLog,
+        warn: ignoreLog,
       },
       request: { fetch: options.fetch },
     });

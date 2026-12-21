@@ -3,6 +3,7 @@ import { parse as parseToml } from 'smol-toml';
 import type { IntegrationManifest } from './integration-manifest.ts';
 
 import { InvalidProjectError } from './errors.ts';
+import { isRecord } from './record.ts';
 
 export interface VersionDeclaration {
   path: string;
@@ -57,12 +58,19 @@ export function versionOfTag(tag: string): string {
 }
 
 function nodeVersionOf(text: string): string | undefined {
-  try {
-    const { version } = JSON.parse(text) as { version?: unknown };
-
-    return typeof version === 'string' ? version : undefined;
-  } catch {
+  const declared = parsedJson(text);
+  if (declared === undefined || declared === null) {
     throw new InvalidProjectError(`${PACKAGE_JSON_PATH} is not valid JSON`);
+  }
+
+  return isRecord(declared) && typeof declared.version === 'string' ? declared.version : undefined;
+}
+
+function parsedJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
   }
 }
 
