@@ -27,9 +27,9 @@ export interface HomeAssistantAutopilotOptions {
 }
 
 const consoleReporter: Reporter = {
-  group: (title, lines) => console.info([`${title}:`, ...lines.map((line) => `  ${line}`)].join('\n')),
-  info: (message) => console.info(message),
-  warning: (message) => console.warn(message),
+  group: (title, lines) =>{  console.info([`${title}:`, ...lines.map((line) => `  ${line}`)].join('\n')); },
+  info: (message) =>{  console.info(message); },
+  warning: (message) =>{  console.warn(message); },
 }
 
 export class HomeAssistantAutopilot {
@@ -51,7 +51,12 @@ export class HomeAssistantAutopilot {
     this.runner = options.runner ?? new ProcessCommandRunner()
     this.octokit = new Octokit({
       auth: options.token,
-      log: { debug() {}, error() {}, info() {}, warn() {} },
+      log: {
+debug() {},
+error() {},
+info() {},
+warn() {}
+},
       request: { fetch: options.fetch },
     })
     this.directory = new GitHubRepositoryDirectory(this.octokit, options.repository)
@@ -62,6 +67,7 @@ export class HomeAssistantAutopilot {
       throw new Error('publish needs the tag of the release')
     }
     const { repository } = this.options
+
     return new PublishReleaseAsset({
       archiver: new ZipArchiver(),
       directory: this.directory,
@@ -76,8 +82,13 @@ export class HomeAssistantAutopilot {
     const checkout = this.options.directory ?? process.cwd()
     const source = new LocalProjectSource(checkout, this.runner)
     const ref = this.options.ref ?? await source.headCommit()
+
     return new ValidateProject({
-      catalog: new CatalogValidator(this.runner, { ref, repository, token }, this.reporter),
+      catalog: new CatalogValidator(this.runner, {
+ref,
+repository,
+token
+}, this.reporter),
       directory: this.directory,
       hassfest: new HassfestValidator(this.runner, checkout, this.reporter),
       source,

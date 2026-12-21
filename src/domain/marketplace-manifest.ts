@@ -31,13 +31,17 @@ export function parseMarketplaceManifest(text: string): MarketplaceManifest {
     throw new InvalidProjectError(`${MARKETPLACE_MANIFEST_PATH} must hold a JSON object`)
   }
   const keys = declared as Record<string, unknown>
+
   return {
     contentInRoot: optionalBoolean(keys, 'content_in_root'),
     filename: optionalText(keys, 'filename'),
     name: optionalText(keys, 'name'),
     obsoleteKeys: Object.keys(OBSOLETE_KEYS)
       .filter((key) => key in keys)
-      .map((key) => ({ key, reason: OBSOLETE_KEYS[key] })),
+      .map((key) => ({
+key,
+reason: OBSOLETE_KEYS[key]
+})),
     zipRelease: optionalBoolean(keys, 'zip_release'),
   }
 }
@@ -47,6 +51,7 @@ function optionalBoolean(keys: Record<string, unknown>, key: string): boolean {
   if (value !== undefined && typeof value !== 'boolean') {
     throw new InvalidProjectError(`${key} in ${MARKETPLACE_MANIFEST_PATH} must be true or false`)
   }
+
   return value ?? false
 }
 
@@ -55,5 +60,6 @@ function optionalText(keys: Record<string, unknown>, key: string): string | unde
   if (value !== undefined && (typeof value !== 'string' || value.trim() === '')) {
     throw new InvalidProjectError(`${key} in ${MARKETPLACE_MANIFEST_PATH} must be a non-empty string`)
   }
+
   return value
 }

@@ -29,16 +29,26 @@ export function versionDeclarationsOf(sources: VersionSources): VersionDeclarati
   const declarations: VersionDeclaration[] = []
   const { integrationManifest, packageJson, pyproject } = sources
   if (integrationManifest?.manifest.version) {
-    declarations.push({ path: integrationManifest.path, version: integrationManifest.manifest.version })
+    declarations.push({
+path: integrationManifest.path,
+version: integrationManifest.manifest.version
+})
   }
   const pythonVersion = pyproject === undefined ? undefined : pythonVersionOf(pyproject)
   if (pythonVersion) {
-    declarations.push({ path: PYPROJECT_PATH, version: pythonVersion })
+    declarations.push({
+path: PYPROJECT_PATH,
+version: pythonVersion
+})
   }
   const nodeVersion = packageJson === undefined ? undefined : nodeVersionOf(packageJson)
   if (nodeVersion) {
-    declarations.push({ path: PACKAGE_JSON_PATH, version: nodeVersion })
+    declarations.push({
+path: PACKAGE_JSON_PATH,
+version: nodeVersion
+})
   }
+
   return declarations
 }
 
@@ -49,6 +59,7 @@ export function versionOfTag(tag: string): string {
 function nodeVersionOf(text: string): string | undefined {
   try {
     const { version } = JSON.parse(text) as { version?: unknown }
+
     return typeof version === 'string' ? version : undefined
   } catch {
     throw new InvalidProjectError(`${PACKAGE_JSON_PATH} is not valid JSON`)
@@ -58,10 +69,11 @@ function nodeVersionOf(text: string): string | undefined {
 function pythonVersionOf(text: string): string | undefined {
   let parsed: PythonProject
   try {
-    parsed = parseToml(text) as PythonProject
+    parsed = parseToml(text)
   } catch {
     throw new InvalidProjectError(`${PYPROJECT_PATH} is not valid TOML`)
   }
   const { project } = parsed
+
   return project?.dynamic?.includes('version') ? undefined : project?.version
 }

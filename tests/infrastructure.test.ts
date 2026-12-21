@@ -26,9 +26,20 @@ const integration = detectProject(filesOf(INTEGRATION), parseMarketplaceManifest
 const dashboard = detectProject(filesOf(DASHBOARD), parseMarketplaceManifest(DASHBOARD['hacs.json']), 'example')
 
 const octokitOn = (repository: FakeRepository, requests: RecordedRequest[] = []) =>
-  new Octokit({ log: { debug() {}, error() {}, info() {}, warn() {} }, request: { fetch: fakeGitHub(repository, requests) } })
+  new Octokit({
+log: {
+debug() {},
+error() {},
+info() {},
+warn() {}
+},
+request: { fetch: fakeGitHub(repository, requests) }
+})
 
-const answered = (exitCode: number, output: string) => new ScriptedRunner(() => ({ exitCode, output }))
+const answered = (exitCode: number, output: string) => new ScriptedRunner(() => ({
+exitCode,
+output
+}))
 
 describe('the process command runner', () => {
   const runner = new ProcessCommandRunner()
@@ -48,7 +59,10 @@ describe('the process command runner', () => {
 
 describe('the local project source', () => {
   let directory: string
-  const git = (...argumentList: string[]) => execFileSync('git', argumentList, { cwd: directory, stdio: 'pipe' })
+  const git = (...argumentList: string[]) => execFileSync('git', argumentList, {
+cwd: directory,
+stdio: 'pipe'
+})
 
   beforeEach(() => {
     directory = mkdtempSync(join(tmpdir(), 'home-assistant-autopilot-'))
@@ -64,14 +78,23 @@ describe('the local project source', () => {
   })
 
   afterEach(() => {
-    rmSync(directory, { force: true, recursive: true })
+    rmSync(directory, {
+force: true,
+recursive: true
+})
   })
 
   it('lists the tracked files that exist, with their size', async () => {
     const source = new LocalProjectSource(directory, new ProcessCommandRunner())
     assert.deepEqual(await source.files(), [
-      { path: 'custom_components/example/manifest.json', size: 2 },
-      { path: 'hacs.json', size: 18 },
+      {
+path: 'custom_components/example/manifest.json',
+size: 2
+},
+      {
+path: 'hacs.json',
+size: 18
+},
     ])
   })
 
@@ -91,7 +114,10 @@ describe('the local project source', () => {
     try {
       await assert.rejects(new LocalProjectSource(outside, new ProcessCommandRunner()).files(), /is not a Git checkout/)
     } finally {
-      rmSync(outside, { force: true, recursive: true })
+      rmSync(outside, {
+force: true,
+recursive: true
+})
     }
   })
 })
@@ -102,7 +128,10 @@ describe('running a container', () => {
     await runContainer(runner, {
       dockerfile: 'FROM image:1@sha256:abc\n',
       environment: { SECRET: 'value' },
-      volume: { container: '/work', host: '/home/work' },
+      volume: {
+container: '/work',
+host: '/home/work'
+},
     })
     const [{ argumentList, command, options }] = runner.commands
     assert.equal(command, 'docker')
@@ -139,15 +168,26 @@ describe('the hassfest validator', () => {
     assert.equal(check.summary, 'The integration is valid')
     assert.ok(runner.commands[0].argumentList.includes('/work/example:/github/workspace'))
     assert.match(runner.commands[0].argumentList.at(-1)!, /^ghcr\.io\/home-assistant\/hassfest:[\d.]+@sha256:[0-9a-f]{64}$/)
-    assert.deepEqual(reporter.groups, [{ lines: ['Validating integrations'], title: 'Hassfest' }])
+    assert.deepEqual(reporter.groups, [{
+lines: ['Validating integrations'],
+title: 'Hassfest'
+}])
   })
 
   it('turns the problems it reports into findings on the manifest', async () => {
     const check = await validate(answered(1, 'Integration example:\n * [ERROR] [MANIFEST] Invalid key\n * [WARNING] [TRANSLATIONS] Old\n'))
     assert.equal(check.outcome, 'failed')
     assert.deepEqual(check.findings, [
-      { file: 'custom_components/example/manifest.json', message: '[MANIFEST] Invalid key', severity: 'error' },
-      { file: 'custom_components/example/manifest.json', message: '[TRANSLATIONS] Old', severity: 'warning' },
+      {
+file: 'custom_components/example/manifest.json',
+message: '[MANIFEST] Invalid key',
+severity: 'error'
+},
+      {
+file: 'custom_components/example/manifest.json',
+message: '[TRANSLATIONS] Old',
+severity: 'warning'
+},
     ])
   })
 
@@ -164,7 +204,11 @@ describe('the hassfest validator', () => {
 })
 
 describe('the catalog validator', () => {
-  const target = { ref: 'abc123', repository: 'owner/example', token: 'secret' }
+  const target = {
+ref: 'abc123',
+repository: 'owner/example',
+token: 'secret'
+}
   const validate = (runner: ScriptedRunner, project = integration) =>
     new CatalogValidator(runner, target, new RecordingReporter()).validate(project)
 
@@ -174,7 +218,7 @@ describe('the catalog validator', () => {
     assert.equal(check.summary, '2 checks passed')
     const [{ argumentList, options }] = runner.commands
     assert.ok(!argumentList.includes('secret'))
-    assert.match(argumentList.at(-1)!, /^ghcr\.io\/hacs\/action:main@sha256:[0-9a-f]{64}$/)
+    assert.match(argumentList.at(-1), /^ghcr\.io\/hacs\/action:main@sha256:[0-9a-f]{64}$/)
     assert.deepEqual(options?.environment, {
       CATEGORY: 'plugin',
       INPUT_GITHUB_TOKEN: 'secret',
@@ -211,8 +255,14 @@ describe('the catalog validator', () => {
     assert.equal(check.outcome, 'passed')
     assert.equal(check.summary, '1 check passed, with 2 warnings')
     assert.deepEqual(check.findings, [
-      { message: '\'NoneType\' object has no attribute \'items\'', severity: 'warning' },
-      { message: 'The integration manifest has no categories', severity: 'warning' },
+      {
+message: '\'NoneType\' object has no attribute \'items\'',
+severity: 'warning'
+},
+      {
+message: 'The integration manifest has no categories',
+severity: 'warning'
+},
     ])
   })
 
@@ -240,8 +290,17 @@ describe('the catalog validator', () => {
 describe('the GitHub project source', () => {
   it('lists and reads the blobs of the tree at a ref', async () => {
     const requests: RecordedRequest[] = []
-    const source = new GitHubProjectSource(octokitOn({ files: { 'a/b.txt': 'hello', 'hacs.json': '{}' } }, requests), 'owner/example', 'v1.0.0')
-    assert.deepEqual(await source.files(), [{ path: 'a/b.txt', size: 5 }, { path: 'hacs.json', size: 2 }])
+    const source = new GitHubProjectSource(octokitOn({ files: {
+'a/b.txt': 'hello',
+'hacs.json': '{}'
+} }, requests), 'owner/example', 'v1.0.0')
+    assert.deepEqual(await source.files(), [{
+path: 'a/b.txt',
+size: 5
+}, {
+path: 'hacs.json',
+size: 2
+}])
     assert.equal(Buffer.from((await source.read('a/b.txt'))!).toString(), 'hello')
     assert.equal(await source.read('missing'), undefined)
     assert.deepEqual(requests.map((request) => request.path), ['commits/v1.0.0', 'git/trees/root-tree', 'git/blobs/blob-0'])
@@ -256,19 +315,39 @@ describe('the GitHub project source', () => {
 describe('the GitHub repository directory', () => {
   it('describes the repository once', async () => {
     const requests: RecordedRequest[] = []
-    const directory = new GitHubRepositoryDirectory(octokitOn({ name: 'example', private: true }, requests), 'owner/example')
-    assert.deepEqual(await directory.describe(), { name: 'example', private: true })
+    const directory = new GitHubRepositoryDirectory(octokitOn({
+name: 'example',
+private: true
+}, requests), 'owner/example')
+    assert.deepEqual(await directory.describe(), {
+name: 'example',
+private: true
+})
     await directory.describe()
     assert.equal(requests.length, 1)
   })
 })
 
 describe('the GitHub release asset uploader', () => {
-  const asset = { content: Buffer.from('zip'), contentType: 'application/zip', name: 'example.zip' }
+  const asset = {
+content: Buffer.from('zip'),
+contentType: 'application/zip',
+name: 'example.zip'
+}
 
   it('replaces an asset of the same name', async () => {
     const requests: RecordedRequest[] = []
-    const releases = [{ assets: [{ id: 7, name: 'example.zip' }, { id: 8, name: 'other.zip' }], id: 3, tag: 'v1.0.0' }]
+    const releases = [{
+assets: [{
+id: 7,
+name: 'example.zip'
+}, {
+id: 8,
+name: 'other.zip'
+}],
+id: 3,
+tag: 'v1.0.0'
+}]
     const uploader = new GitHubReleaseAssetUploader(octokitOn({ releases }, requests), 'owner/example')
     assert.equal(await uploader.upload('v1.0.0', asset), 'https://github.com/owner/example/releases/download/tag/example.zip')
     assert.deepEqual(requests.map(({ host, method, path }) => `${method} ${host} ${path}`), [
@@ -283,18 +362,24 @@ describe('the GitHub release asset uploader', () => {
 
   it('uploads next to no previous asset', async () => {
     const requests: RecordedRequest[] = []
-    const uploader = new GitHubReleaseAssetUploader(octokitOn({ releases: [{ id: 3, tag: 'v1' }] }, requests), 'owner/example')
+    const uploader = new GitHubReleaseAssetUploader(octokitOn({ releases: [{
+id: 3,
+tag: 'v1'
+}] }, requests), 'owner/example')
     await uploader.upload('v1', asset)
     assert.ok(!requests.some((request) => request.method === 'DELETE'))
   })
 
   it('refuses a tag without a published release', async () => {
     const uploader = new GitHubReleaseAssetUploader(octokitOn({}), 'owner/example')
-    await assert.rejects(uploader.upload('v9', asset), (error) => error instanceof ReleaseAssetError && /v9 has no published release/.test(error.message))
+    await assert.rejects(uploader.upload('v9', asset), (error) => error instanceof ReleaseAssetError && error.message.includes('v9 has no published release'))
   })
 
   it('lets other API errors through', async () => {
-    const failing = new Octokit({ request: { fetch: async () => new Response('{"message":"boom"}', { status: 500 }) }, retry: { enabled: false } })
+    const failing = new Octokit({
+request: { fetch: async () => new Response('{"message":"boom"}', { status: 500 }) },
+retry: { enabled: false }
+})
     const uploader = new GitHubReleaseAssetUploader(failing, 'owner/example')
     await assert.rejects(uploader.upload('v1', asset), /boom/)
   })
@@ -303,8 +388,14 @@ describe('the GitHub release asset uploader', () => {
 describe('the zip archiver', () => {
   it('writes the entries in order', () => {
     const archive = new ZipArchiver().archive([
-      { content: Buffer.from('second'), path: 'b/second.txt' },
-      { content: Buffer.from('first'), path: 'a.txt' },
+      {
+content: Buffer.from('second'),
+path: 'b/second.txt'
+},
+      {
+content: Buffer.from('first'),
+path: 'a.txt'
+},
     ])
     const entries = unzipSync(archive)
     assert.deepEqual(Object.keys(entries), ['a.txt', 'b/second.txt'])
@@ -312,7 +403,10 @@ describe('the zip archiver', () => {
   })
 
   it('writes the same bytes for the same entries', () => {
-    const entries = [{ content: Buffer.from('same'), path: 'a.txt' }]
+    const entries = [{
+content: Buffer.from('same'),
+path: 'a.txt'
+}]
     assert.deepEqual(new ZipArchiver().archive(entries), new ZipArchiver().archive(entries))
   })
 })

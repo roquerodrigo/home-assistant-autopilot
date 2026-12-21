@@ -58,6 +58,7 @@ export async function runCommandLine(
     const [command, ...extra] = positionals
     if (values.help || !command) {
       output.write(USAGE)
+
       return values.help ? 0 : 1
     }
     if (extra.length > 0 || !['publish', 'validate'].includes(command)) {
@@ -83,22 +84,25 @@ export async function runCommandLine(
         category: project.category,
         domain: domain ?? null,
       })}\n`)
+
       return 0
     }
     const { report } = await autopilot.validate()
     output.write(report.toText())
+
     return report.failed ? 1 : 0
   } catch (error) {
     output.error(`home-assistant-autopilot: ${error instanceof Error ? error.message : String(error)}\n`)
+
     return 1
   }
 }
 
 function reporterOn(output: CommandLineOutput): Reporter {
   return {
-    group: (title, lines) => output.error([`${title}:`, ...lines.map((line) => `  ${line}`), ''].join('\n')),
-    info: (message) => output.error(`${message}\n`),
-    warning: (message) => output.error(`warning: ${message}\n`),
+    group: (title, lines) =>{  output.error([`${title}:`, ...lines.map((line) => `  ${line}`), ''].join('\n')); },
+    info: (message) =>{  output.error(`${message}\n`); },
+    warning: (message) =>{  output.error(`warning: ${message}\n`); },
   }
 }
 
@@ -107,5 +111,6 @@ function required(environment: Record<string, string | undefined>, name: string,
   if (!value) {
     throw new Error(`set ${alternative ? `${alternative} or ${name}` : name}`)
   }
+
   return value
 }

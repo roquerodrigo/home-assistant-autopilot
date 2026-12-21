@@ -15,16 +15,27 @@ export type FileTree = Record<string, string>
 
 export const INTEGRATION: FileTree = {
   'custom_components/example/__init__.py': '',
-  'custom_components/example/manifest.json': JSON.stringify({ domain: 'example', name: 'Example', version: '1.2.0' }),
+  'custom_components/example/manifest.json': JSON.stringify({
+domain: 'example',
+name: 'Example',
+version: '1.2.0'
+}),
   'custom_components/example/translations/en.json': '{}',
-  'hacs.json': JSON.stringify({ filename: 'example.zip', name: 'Example', zip_release: true }),
+  'hacs.json': JSON.stringify({
+filename: 'example.zip',
+name: 'Example',
+zip_release: true
+}),
   'pyproject.toml': '[project]\nname = "example"\nversion = "1.2.0"\n',
   'README.md': '# Example',
 }
 
 export const DASHBOARD: FileTree = {
   'example-card.js': 'customElements.define("example-card", class extends HTMLElement {})',
-  'hacs.json': JSON.stringify({ filename: 'example-card.js', name: 'Example card' }),
+  'hacs.json': JSON.stringify({
+filename: 'example-card.js',
+name: 'Example card'
+}),
 }
 
 export interface RecordedCommand {
@@ -37,7 +48,11 @@ export class FixedDirectory implements RepositoryDirectory {
   readonly description: RepositoryDescription
 
   constructor(description: Partial<RepositoryDescription> = {}) {
-    this.description = { name: 'example', private: false, ...description }
+    this.description = {
+name: 'example',
+private: false,
+...description
+}
   }
 
   async describe(): Promise<RepositoryDescription> {
@@ -58,6 +73,7 @@ export class MemoryProjectSource implements ProjectSource {
 
   async read(path: string): Promise<Uint8Array | undefined> {
     const content = this.tree[path]
+
     return content === undefined ? undefined : Buffer.from(content)
   }
 }
@@ -72,6 +88,7 @@ export class PassingValidator implements ExternalValidator {
 
   async validate(project: HomeAssistantProject): Promise<ValidationCheck> {
     this.validated.push(project)
+
     return concludedCheck(this.name, [], 'Fine')
   }
 }
@@ -82,7 +99,10 @@ export class RecordingReporter implements Reporter {
   readonly warnings: string[] = []
 
   group(title: string, lines: readonly string[]): void {
-    this.groups.push({ lines, title })
+    this.groups.push({
+lines,
+title
+})
   }
 
   info(message: string): void {
@@ -103,11 +123,16 @@ export class ScriptedRunner implements CommandRunner {
   }
 
   async run(command: string, argumentList: readonly string[], options?: CommandOptions): Promise<CommandResult> {
-    this.commands.push({ argumentList, command, options })
+    this.commands.push({
+argumentList,
+command,
+options
+})
     const result = this.answer(command, argumentList)
     if (result instanceof Error) {
       throw result
     }
+
     return result
   }
 }
@@ -118,15 +143,22 @@ export function checkoutOf(tree: FileTree): string {
     mkdirSync(dirname(join(directory, path)), { recursive: true })
     writeFileSync(join(directory, path), content)
   }
-  const git = (...argumentList: string[]) => execFileSync('git', argumentList, { cwd: directory, stdio: 'pipe' })
+  const git = (...argumentList: string[]) => execFileSync('git', argumentList, {
+cwd: directory,
+stdio: 'pipe'
+})
   git('init', '--quiet')
   git('add', '.')
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '--quiet', '--message', 'test')
+
   return directory
 }
 
 export function filesOf(tree: FileTree): ProjectFile[] {
-  return Object.entries(tree).map(([path, content]) => ({ path, size: Buffer.byteLength(content) }))
+  return Object.entries(tree).map(([path, content]) => ({
+path,
+size: Buffer.byteLength(content)
+}))
 }
 
 export function runnerWithDocker(answer: (argumentList: readonly string[]) => CommandResult): CommandRunner & ScriptedRunner {
@@ -134,6 +166,7 @@ export function runnerWithDocker(answer: (argumentList: readonly string[]) => Co
   const runner = new ScriptedRunner((_, argumentList) => answer(argumentList))
   const scripted = runner.run.bind(runner)
   runner.run = (command, argumentList, options) => command === 'docker' ? scripted(command, argumentList, options) : real.run(command, argumentList, options)
+
   return runner
 }
 
@@ -146,5 +179,6 @@ export function withFiles(tree: FileTree, changes: Record<string, string | undef
       changed[path] = content
     }
   }
+
   return changed
 }

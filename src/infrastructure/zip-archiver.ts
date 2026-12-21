@@ -10,6 +10,7 @@ export class ZipArchiver implements Archiver {
     for (const entry of [...entries].sort((first, second) => first.path.localeCompare(second.path))) {
       zippable[entry.path] = [entry.content, { mtime: REPRODUCIBLE_TIMESTAMP }]
     }
+
     return zipSync(zippable, { level: 9 })
   }
 }

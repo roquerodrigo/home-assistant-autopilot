@@ -44,7 +44,12 @@ export class ValidateProject {
       if (!(error instanceof InvalidProjectError)) {
         throw error
       }
-      return { domain: undefined, project: undefined, report: unreadableProjectReport(error) }
+
+      return {
+domain: undefined,
+project: undefined,
+report: unreadableProjectReport(error)
+}
     }
     const { integrationManifest, project, versions } = snapshot
     const checks = [
@@ -59,7 +64,12 @@ export class ValidateProject {
           skippedCheck(CHECK_NAMES.catalog, 'A private repository cannot enter the Home Assistant Marketplace') :
           await catalog.validate(project),
     ]
-    return { domain: integrationManifest?.domain ?? project.directoryDomain, project, report: new ValidationReport(checks) }
+
+    return {
+domain: integrationManifest?.domain ?? project.directoryDomain,
+project,
+report: new ValidationReport(checks)
+}
   }
 }
 
@@ -69,7 +79,10 @@ function capitalized(text: string): string {
 
 function unreadableProjectReport(error: InvalidProjectError): ValidationReport {
   return new ValidationReport([
-    concludedCheck(CHECK_NAMES.layout, [{ message: capitalized(error.message), severity: 'error' }], ''),
+    concludedCheck(CHECK_NAMES.layout, [{
+message: capitalized(error.message),
+severity: 'error'
+}], ''),
     ...[CHECK_NAMES.marketplaceManifest, CHECK_NAMES.versions, CHECK_NAMES.downloadSize, CHECK_NAMES.hassfest, CHECK_NAMES.catalog]
       .map((name) => skippedCheck(name, UNREADABLE_LAYOUT)),
   ])

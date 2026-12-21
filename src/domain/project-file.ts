@@ -5,6 +5,7 @@ export interface ProjectFile {
 
 export function directoryOf(path: string): string {
   const separator = path.lastIndexOf('/')
+
   return separator === -1 ? '' : path.slice(0, separator)
 }
 

@@ -22,14 +22,21 @@ export type ReleaseAsset = ArchiveAsset | FileAsset
 
 const MEBIBYTE = 1024 * 1024
 
-export const DOWNLOAD_LIMIT: DownloadLimit = { bytes: 100 * MEBIBYTE, files: 50_000 }
+export const DOWNLOAD_LIMIT: DownloadLimit = {
+bytes: 100 * MEBIBYTE,
+files: 50_000
+}
 
-export const TEMPLATE_LIMIT: DownloadLimit = { bytes: 5 * MEBIBYTE, files: 1 }
+export const TEMPLATE_LIMIT: DownloadLimit = {
+bytes: 5 * MEBIBYTE,
+files: 1
+}
 
 export function contentTypeOf(asset: ReleaseAsset): string {
   if (asset.kind === 'archive') {
     return 'application/zip'
   }
+
   return asset.name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'
 }
 
@@ -41,6 +48,7 @@ export function exceededLimit(files: readonly ProjectFile[], limit: DownloadLimi
   if (bytes > limit.bytes) {
     return `${formatMebibytes(bytes)}, over the limit of ${formatMebibytes(limit.bytes)}`
   }
+
   return undefined
 }
 

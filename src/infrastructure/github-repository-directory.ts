@@ -14,7 +14,14 @@ export class GitHubRepositoryDirectory implements RepositoryDirectory {
 
   describe(): Promise<RepositoryDescription> {
     const [owner, repo] = this.repository.split('/')
-    this.description ??= this.octokit.repos.get({ owner, repo }).then(({ data }) => ({ name: data.name, private: data.private }))
+    this.description ??= this.octokit.repos.get({
+owner,
+repo
+}).then(({ data }) => ({
+name: data.name,
+private: data.private
+}))
+
     return this.description
   }
 }

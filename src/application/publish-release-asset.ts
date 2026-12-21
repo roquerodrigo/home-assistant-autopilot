@@ -53,14 +53,31 @@ export class PublishReleaseAsset {
     const asset = project.releaseAsset
     if (!asset) {
       reporter.info(nothingToAttach(project, tag))
-      return { asset: undefined, domain, project }
+
+      return {
+asset: undefined,
+domain,
+project
+}
     }
     const content = asset.kind === 'archive' ?
         this.dependencies.archiver.archive(await archiveEntries(source, asset)) :
         await readFile(source, asset.path)
-    const url = await uploader.upload(tag, { content, contentType: contentTypeOf(asset), name: asset.name })
+    const url = await uploader.upload(tag, {
+content,
+contentType: contentTypeOf(asset),
+name: asset.name
+})
     reporter.info(`Attached ${asset.name} to ${tag}`)
-    return { asset: { name: asset.name, url }, domain, project }
+
+    return {
+asset: {
+name: asset.name,
+url
+},
+domain,
+project
+}
   }
 }
 
@@ -70,6 +87,7 @@ async function archiveEntries(source: ProjectSource, asset: ArchiveAsset): Promi
     throw new ReleaseAssetError(`${asset.name} would hold ${exceeded}`)
   }
   const prefix = asset.root === '' ? '' : `${asset.root}/`
+
   return Promise.all(asset.files.map(async (file) => ({
     content: await readFile(source, file.path),
     path: file.path.slice(prefix.length),
@@ -83,6 +101,7 @@ function nothingToAttach(project: HomeAssistantProject, tag: string): string {
   if (project.manifest.zipRelease) {
     throw new ReleaseAssetError(`zip_release in ${MARKETPLACE_MANIFEST_PATH} needs filename to name the zip, ending in .zip`)
   }
+
   return `${MARKETPLACE_MANIFEST_PATH} does not declare zip_release, so the Home Assistant Marketplace installs ${tag} from the repository and it needs no asset`
 }
 
@@ -91,5 +110,6 @@ async function readFile(source: ProjectSource, path: string): Promise<Uint8Array
   if (!content) {
     throw new ReleaseAssetError(`${path} could not be read`)
   }
+
   return content
 }

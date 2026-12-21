@@ -25,15 +25,20 @@ const CATEGORY_LABEL: Record<HomeAssistantProject['category'], string> = {
 
 export function describeProject(project: HomeAssistantProject, integrationManifest?: IntegrationManifest): string {
   const subject = integrationManifest?.domain ?? project.directoryDomain ?? project.releaseAsset?.name ?? project.installedFiles[0]?.path
+
   return subject ? `${CATEGORY_LABEL[project.category]} \`${subject}\`` : CATEGORY_LABEL[project.category]
 }
 
 export function downloadSizeCheck(project: HomeAssistantProject): ValidationCheck {
   const limit = project.category === 'template' ? TEMPLATE_LIMIT : DOWNLOAD_LIMIT
   const exceeded = exceededLimit(project.installedFiles, limit)
-  const findings: Finding[] = exceeded ? [{ message: `What the Home Assistant Marketplace installs is ${exceeded}`, severity: 'error' }] : []
+  const findings: Finding[] = exceeded ? [{
+message: `What the Home Assistant Marketplace installs is ${exceeded}`,
+severity: 'error'
+}] : []
   const bytes = project.installedFiles.reduce((total, file) => total + file.size, 0)
   const files = project.installedFiles.length
+
   return concludedCheck(CHECK_NAMES.downloadSize, findings, `${files} file${files === 1 ? '' : 's'}, ${(bytes / 1024).toFixed(1)} KiB`)
 }
 
@@ -43,24 +48,49 @@ export function layoutCheck(project: HomeAssistantProject, integrationManifest: 
   if (project.category === 'integration' && path) {
     const domain = integrationManifest?.domain
     if (!domain) {
-      findings.push({ file: path, message: 'The manifest declares no domain', severity: 'error' })
+      findings.push({
+file: path,
+message: 'The manifest declares no domain',
+severity: 'error'
+})
     } else if (!DOMAIN_FORMAT.test(domain)) {
-      findings.push({ file: path, message: `The domain "${domain}" must use lowercase letters, digits and single underscores`, severity: 'error' })
+      findings.push({
+file: path,
+message: `The domain "${domain}" must use lowercase letters, digits and single underscores`,
+severity: 'error'
+})
     } else if (project.directoryDomain && domain !== project.directoryDomain) {
-      findings.push({ file: path, message: `The domain "${domain}" differs from its directory, custom_components/${project.directoryDomain}`, severity: 'error' })
+      findings.push({
+file: path,
+message: `The domain "${domain}" differs from its directory, custom_components/${project.directoryDomain}`,
+severity: 'error'
+})
     }
     if (!integrationManifest?.version) {
-      findings.push({ file: path, message: 'The manifest declares no version, and the Home Assistant Marketplace refuses to install it', severity: 'error' })
+      findings.push({
+file: path,
+message: 'The manifest declares no version, and the Home Assistant Marketplace refuses to install it',
+severity: 'error'
+})
     }
   }
+
   return concludedCheck(CHECK_NAMES.layout, findings, describeProject(project, integrationManifest))
 }
 
 export function marketplaceManifestCheck(project: HomeAssistantProject): ValidationCheck {
   const { category, manifest } = project
   const findings: Finding[] = []
-  const error = (message: string) => findings.push({ file: MARKETPLACE_MANIFEST_PATH, message, severity: 'error' })
-  const warning = (message: string) => findings.push({ file: MARKETPLACE_MANIFEST_PATH, message, severity: 'warning' })
+  const error = (message: string) => findings.push({
+file: MARKETPLACE_MANIFEST_PATH,
+message,
+severity: 'error'
+})
+  const warning = (message: string) => findings.push({
+file: MARKETPLACE_MANIFEST_PATH,
+message,
+severity: 'warning'
+})
   if (!manifest.name) {
     error('`name` is required to enter the catalog')
   }
@@ -75,6 +105,7 @@ export function marketplaceManifestCheck(project: HomeAssistantProject): Validat
     warning(`\`${key}\` can be removed: ${reason}`)
   }
   const summary = project.releaseAsset ? `Each release ships \`${project.releaseAsset.name}\`` : 'Consistent'
+
   return concludedCheck(CHECK_NAMES.marketplaceManifest, findings, summary)
 }
 
@@ -94,5 +125,6 @@ export function versionsCheck(declarations: readonly VersionDeclaration[]): Vali
     severity: 'error',
   }))
   const where = declarations.map((declaration) => declaration.path).join(', ')
+
   return concludedCheck(CHECK_NAMES.versions, findings, `${first.version} in ${where}`)
 }

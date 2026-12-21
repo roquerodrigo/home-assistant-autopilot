@@ -24,7 +24,10 @@ export class GitHubProjectSource implements ProjectSource {
   }
 
   async files(): Promise<ProjectFile[]> {
-    return [...(await this.tree()).entries()].map(([path, { size }]) => ({ path, size }))
+    return [...(await this.tree()).entries()].map(([path, { size }]) => ({
+path,
+size
+}))
   }
 
   async read(path: string): Promise<Uint8Array | undefined> {
@@ -32,12 +35,21 @@ export class GitHubProjectSource implements ProjectSource {
     if (!entry) {
       return undefined
     }
-    const { data } = await this.octokit.git.getBlob({ file_sha: entry.sha, owner: this.owner, repo: this.repo })
+    const { data } = await this.octokit.git.getBlob({
+file_sha: entry.sha,
+owner: this.owner,
+repo: this.repo
+})
+
     return Buffer.from(data.content, 'base64')
   }
 
   private async readTree(): Promise<Map<string, TreeEntry>> {
-    const { data: commit } = await this.octokit.repos.getCommit({ owner: this.owner, ref: this.ref, repo: this.repo })
+    const { data: commit } = await this.octokit.repos.getCommit({
+owner: this.owner,
+ref: this.ref,
+repo: this.repo
+})
     const { data: tree } = await this.octokit.git.getTree({
       owner: this.owner,
       recursive: 'true',
@@ -47,13 +59,18 @@ export class GitHubProjectSource implements ProjectSource {
     if (tree.truncated) {
       throw new Error(`the tree of ${this.ref} is too large to read through the GitHub API`)
     }
+
     return new Map(tree.tree
       .filter((entry) => entry.type === 'blob' && entry.path && entry.sha)
-      .map((entry) => [entry.path!, { sha: entry.sha!, size: entry.size ?? 0 }]))
+      .map((entry) => [entry.path, {
+sha: entry.sha,
+size: entry.size ?? 0
+}]))
   }
 
   private tree(): Promise<Map<string, TreeEntry>> {
     this.entries ??= this.readTree()
+
     return this.entries
   }
 }

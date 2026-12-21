@@ -7,31 +7,56 @@ import { HomeAssistantAutopilot } from '../src/home-assistant-autopilot.ts'
 import { fakeGitHub } from './fake-github.ts'
 import { checkoutOf, DASHBOARD, INTEGRATION, runnerWithDocker, withFiles } from './support.ts'
 
-const ENVIRONMENT = { GITHUB_REPOSITORY: 'owner/example', GITHUB_TOKEN: 'token' }
+const ENVIRONMENT = {
+GITHUB_REPOSITORY: 'owner/example',
+GITHUB_TOKEN: 'token'
+}
 
 describe('the command line', () => {
   const checkouts: string[] = []
 
   afterEach(() => {
     for (const checkout of checkouts.splice(0)) {
-      rmSync(checkout, { force: true, recursive: true })
+      rmSync(checkout, {
+force: true,
+recursive: true
+})
     }
   })
 
   const run = async (argumentList: string[], environment: Record<string, string | undefined> = ENVIRONMENT, files = INTEGRATION) => {
     const written: string[] = []
     const errors: string[] = []
-    const runner = runnerWithDocker(() => ({ exitCode: 0, output: '<Validation topics> completed' }))
+    const runner = runnerWithDocker(() => ({
+exitCode: 0,
+output: '<Validation topics> completed'
+}))
     const exitCode = await runCommandLine(argumentList, environment, {
       error: (text) => errors.push(text),
       write: (text) => written.push(text),
-    }, { fetch: fakeGitHub({ files, releases: [{ id: 1, tag: 'v1.2.0' }] }), runner })
-    return { errors: errors.join(''), exitCode, runner, written: written.join('') }
+    }, {
+fetch: fakeGitHub({
+files,
+releases: [{
+id: 1,
+tag: 'v1.2.0'
+}]
+}),
+runner
+})
+
+    return {
+errors: errors.join(''),
+exitCode,
+runner,
+written: written.join('')
+}
   }
 
   const checkout = (tree = INTEGRATION) => {
     const directory = checkoutOf(tree)
     checkouts.push(directory)
+
     return directory
   }
 
@@ -70,9 +95,17 @@ describe('the command line', () => {
   })
 
   it('publishes nothing for a theme', async () => {
-    const { exitCode, written } = await run(['publish', '--tag', 'v1.2.0'], ENVIRONMENT, { 'hacs.json': '{"name":"T"}', 'themes/a.yaml': '' })
+    const { exitCode, written } = await run(['publish', '--tag', 'v1.2.0'], ENVIRONMENT, {
+'hacs.json': '{"name":"T"}',
+'themes/a.yaml': ''
+})
     assert.equal(exitCode, 0)
-    assert.deepEqual(JSON.parse(written), { asset: null, assetUrl: null, category: 'theme', domain: null })
+    assert.deepEqual(JSON.parse(written), {
+asset: null,
+assetUrl: null,
+category: 'theme',
+domain: null
+})
   })
 
   it('reports what it needs', async () => {
@@ -93,11 +126,20 @@ describe('the command line', () => {
 
 describe('the library', () => {
   it('refuses a repository that is not owner/name, and a missing token', () => {
-    assert.throws(() => new HomeAssistantAutopilot({ repository: 'example', token: 'token' }), /owner\/name, not "example"/)
-    assert.throws(() => new HomeAssistantAutopilot({ repository: 'owner/example', token: '' }), /token is required/)
+    assert.throws(() => new HomeAssistantAutopilot({
+repository: 'example',
+token: 'token'
+}), /owner\/name, not "example"/)
+    assert.throws(() => new HomeAssistantAutopilot({
+repository: 'owner/example',
+token: ''
+}), /token is required/)
   })
 
   it('needs a tag to publish', () => {
-    assert.throws(() => new HomeAssistantAutopilot({ repository: 'owner/example', token: 'token' }).publish(''), /needs the tag/)
+    assert.throws(() => new HomeAssistantAutopilot({
+repository: 'owner/example',
+token: 'token'
+}).publish(''), /needs the tag/)
   })
 })

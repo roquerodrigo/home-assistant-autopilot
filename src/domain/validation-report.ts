@@ -37,6 +37,7 @@ export class ValidationReport {
     const details = this.checks
       .filter((check) => check.findings.length > 0)
       .map((check) => [`### ${check.name}`, '', ...check.findings.map(markdownFinding)].join('\n'))
+
     return [
       `## ${title}`,
       '',
@@ -65,14 +66,30 @@ export function concludedCheck(name: string, findings: readonly Finding[], passe
   const errors = findings.filter((finding) => finding.severity === 'error').length
   const warnings = findings.length - errors
   if (errors > 0) {
-    return { findings, name, outcome: 'failed', summary: countOf(errors, 'problem') }
+    return {
+findings,
+name,
+outcome: 'failed',
+summary: countOf(errors, 'problem')
+}
   }
   const summary = warnings > 0 ? `${passedSummary}, with ${countOf(warnings, 'warning')}` : passedSummary
-  return { findings, name, outcome: 'passed', summary }
+
+  return {
+findings,
+name,
+outcome: 'passed',
+summary
+}
 }
 
 export function skippedCheck(name: string, reason: string): ValidationCheck {
-  return { findings: [], name, outcome: 'skipped', summary: reason }
+  return {
+findings: [],
+name,
+outcome: 'skipped',
+summary: reason
+}
 }
 
 function countOf(count: number, noun: string): string {

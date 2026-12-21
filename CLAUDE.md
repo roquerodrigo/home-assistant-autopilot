@@ -29,7 +29,8 @@ run on an arm64 machine, so the end-to-end job in CI is their only real test.
 
 ## Verifying a change
 
-- `npx eslint`, `npm test` (type check, tests and coverage). The tests run the real
+- `npm run lint` (type check, oxlint and Prettier, fixing nothing; `npm run format` applies
+  the fixes) and `npm test` (type check, tests and coverage). The tests run the real
   adapters against `tests/fake-github.ts`, real Git checkouts in a temporary directory
   and a scripted Docker; coverage only counts files the tests load.
 - `End to end` in CI runs the action, built from the commit, on
@@ -39,7 +40,7 @@ run on an arm64 machine, so the end-to-end job in CI is their only real test.
   request whose bundle is stale.
 - `npm run build:package` builds the npm package into `lib/`. `self-release.yml`
   publishes it at each release through trusted publishing.
-- `eslint --fix` sorts object keys: never rely on the order of a literal's keys.
+- `npm run format` sorts object keys: never rely on the order of a literal's keys.
 - Workflows: `actionlint` and `uvx --from 'zizmor>=1,<2' zizmor --persona regular --min-severity low .`
 
 ## Git

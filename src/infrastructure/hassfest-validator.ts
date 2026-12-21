@@ -27,11 +27,17 @@ export class HassfestValidator implements ExternalValidator {
     try {
       result = await runContainer(this.runner, {
         dockerfile,
-        volume: { container: '/github/workspace', host: resolve(this.directory) },
+        volume: {
+container: '/github/workspace',
+host: resolve(this.directory)
+},
       })
     } catch (error) {
       if (error instanceof DockerUnavailableError) {
-        return concludedCheck(CHECK_NAMES.hassfest, [{ message: error.message, severity: 'error' }], '')
+        return concludedCheck(CHECK_NAMES.hassfest, [{
+message: error.message,
+severity: 'error'
+}], '')
       }
       throw error
     }
@@ -39,11 +45,20 @@ export class HassfestValidator implements ExternalValidator {
     this.reporter.group(CHECK_NAMES.hassfest, lines)
     const findings: Finding[] = lines.flatMap((line) => {
       const [, severity, message] = REPORTED_PROBLEM.exec(line) ?? []
-      return severity ? [{ file: project.integrationManifestPath, message, severity: severity === 'ERROR' ? 'error' : 'warning' }] : []
+
+      return severity ? [{
+file: project.integrationManifestPath,
+message,
+severity: severity === 'ERROR' ? 'error' : 'warning'
+}] : []
     })
     if (result.exitCode !== 0 && !findings.some((finding) => finding.severity === 'error')) {
-      findings.push({ message: `Hassfest exited with ${result.exitCode}: ${trailingLinesOf(lines)}`, severity: 'error' })
+      findings.push({
+message: `Hassfest exited with ${result.exitCode}: ${trailingLinesOf(lines)}`,
+severity: 'error'
+})
     }
+
     return concludedCheck(CHECK_NAMES.hassfest, findings, 'The integration is valid')
   }
 }
