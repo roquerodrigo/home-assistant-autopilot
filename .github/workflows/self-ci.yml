@@ -43,7 +43,7 @@ jobs:
       - name: Set up Node
         uses: roquerodrigo/workflows/actions/setup-node@main
         with:
-          node-version: "24"
+          node-version: '24'
 
       - name: Rebuild the bundle
         run: npm run build
@@ -93,7 +93,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
+          node-version: '24'
           package-manager-cache: false
 
       - name: Build the action
