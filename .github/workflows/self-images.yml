@@ -6,7 +6,7 @@ name: Validator images
 
 on:
   schedule:
-    - cron: "41 11 * * 1"
+    - cron: '41 11 * * 1'
   workflow_dispatch:
 
 concurrency:

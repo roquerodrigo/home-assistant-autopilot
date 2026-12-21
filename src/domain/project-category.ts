@@ -1,1 +1,1 @@
-export type ProjectCategory = 'dashboard' | 'integration' | 'template' | 'theme'
+export type ProjectCategory = 'dashboard' | 'integration' | 'template' | 'theme';

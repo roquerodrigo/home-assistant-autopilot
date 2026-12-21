@@ -1,17 +1,22 @@
-import type { ExternalValidator, Reporter } from '../application/ports.ts'
-import type { HomeAssistantProject } from '../domain/home-assistant-project.ts'
-import type { ProjectCategory } from '../domain/project-category.ts'
-import type { CommandRunner } from './command-runner.ts'
+import type { ExternalValidator, Reporter } from '../application/ports.ts';
+import type { HomeAssistantProject } from '../domain/home-assistant-project.ts';
+import type { ProjectCategory } from '../domain/project-category.ts';
+import type { CommandRunner } from './command-runner.ts';
 
-import dockerfile from '../../images/catalog.Dockerfile'
-import { CHECK_NAMES } from '../domain/project-checks.ts'
-import { concludedCheck, type Finding, type ValidationCheck } from '../domain/validation-report.ts'
-import { DockerUnavailableError, outputLines, runContainer, trailingLinesOf } from './docker-container.ts'
+import dockerfile from '../../images/catalog.Dockerfile';
+import { CHECK_NAMES } from '../domain/project-checks.ts';
+import { concludedCheck, type Finding, type ValidationCheck } from '../domain/validation-report.ts';
+import {
+  DockerUnavailableError,
+  outputLines,
+  runContainer,
+  trailingLinesOf,
+} from './docker-container.ts';
 
 export interface CatalogTarget {
-  ref: string
-  repository: string
-  token: string
+  ref: string;
+  repository: string;
+  token: string;
 }
 
 const VALIDATOR_CATEGORY: Record<ProjectCategory, string> = {
@@ -19,27 +24,27 @@ const VALIDATOR_CATEGORY: Record<ProjectCategory, string> = {
   integration: 'integration',
   template: 'template',
   theme: 'theme',
-}
+};
 
-const COMPLETED = /<Validation (\w+)> completed/
-const FAILED = /<Validation (\w+)> failed:\s+(.*?)\s*(?:\(More info: [^)]*\))?\s*$/
-const LOGGED = /^::(ERROR|CRITICAL|WARNING)::\s*(?:<\w+ [^>]+>\s*)?(.*)$/
-const FAILURE_TALLY = /\d+\/\d+ checks failed$/
+const COMPLETED = /<Validation (\w+)> completed/;
+const FAILED = /<Validation (\w+)> failed:\s+(.*?)\s*(?:\(More info: [^)]*\))?\s*$/;
+const LOGGED = /^::(ERROR|CRITICAL|WARNING)::\s*(?:<\w+ [^>]+>\s*)?(.*)$/;
+const FAILURE_TALLY = /\d+\/\d+ checks failed$/;
 
 export class CatalogValidator implements ExternalValidator {
-  private readonly reporter: Reporter
-  private readonly runner: CommandRunner
-  private readonly target: CatalogTarget
+  private readonly reporter: Reporter;
+  private readonly runner: CommandRunner;
+  private readonly target: CatalogTarget;
 
   constructor(runner: CommandRunner, target: CatalogTarget, reporter: Reporter) {
-    this.reporter = reporter
-    this.runner = runner
-    this.target = target
+    this.reporter = reporter;
+    this.runner = runner;
+    this.target = target;
   }
 
   async validate(project: HomeAssistantProject): Promise<ValidationCheck> {
-    const { ref, repository, token } = this.target
-    let result
+    const { ref, repository, token } = this.target;
+    let result;
     try {
       result = await runContainer(this.runner, {
         dockerfile,
@@ -50,47 +55,57 @@ export class CatalogValidator implements ExternalValidator {
           REPOSITORY: repository,
           REPOSITORY_REF: ref,
         },
-      })
+      });
     } catch (error) {
       if (error instanceof DockerUnavailableError) {
-        return concludedCheck(CHECK_NAMES.catalog, [{
-message: error.message,
-severity: 'error'
-}], '')
+        return concludedCheck(
+          CHECK_NAMES.catalog,
+          [
+            {
+              message: error.message,
+              severity: 'error',
+            },
+          ],
+          '',
+        );
       }
-      throw error
+      throw error;
     }
-    const lines = outputLines(result.output)
-    this.reporter.group(CHECK_NAMES.catalog, lines)
-    const passed = result.exitCode === 0
-    const findings: Finding[] = lines.flatMap((line) => findingOf(line, passed) ?? [])
+    const lines = outputLines(result.output);
+    this.reporter.group(CHECK_NAMES.catalog, lines);
+    const passed = result.exitCode === 0;
+    const findings: Finding[] = lines.flatMap((line) => findingOf(line, passed) ?? []);
     if (!passed && !findings.some((finding) => finding.severity === 'error')) {
       findings.push({
-message: `The catalog checks exited with ${result.exitCode}: ${trailingLinesOf(lines)}`,
-severity: 'error'
-})
+        message: `The catalog checks exited with ${result.exitCode}: ${trailingLinesOf(lines)}`,
+        severity: 'error',
+      });
     }
-    const completed = lines.filter((line) => COMPLETED.test(line)).length
+    const completed = lines.filter((line) => COMPLETED.test(line)).length;
 
-    return concludedCheck(CHECK_NAMES.catalog, findings, `${completed} check${completed === 1 ? '' : 's'} passed`)
+    return concludedCheck(
+      CHECK_NAMES.catalog,
+      findings,
+      `${completed} check${completed === 1 ? '' : 's'} passed`,
+    );
   }
 }
 
 function findingOf(line: string, passed: boolean): Finding | undefined {
-  const failed = FAILED.exec(line)
+  const failed = FAILED.exec(line);
   if (failed) {
     return {
-message: `${failed[1]}: ${failed[2]}`,
-severity: 'error'
-}
+      message: `${failed[1]}: ${failed[2]}`,
+      severity: 'error',
+    };
   }
-  const [, level, message] = LOGGED.exec(line) ?? []
+  const [, level, message] = LOGGED.exec(line) ?? [];
   if (!message || FAILURE_TALLY.test(message)) {
-    return undefined
+    return undefined;
   }
 
   return {
-message,
-severity: level === 'WARNING' || passed ? 'warning' : 'error'
-}
+    message,
+    severity: level === 'WARNING' || passed ? 'warning' : 'error',
+  };
 }

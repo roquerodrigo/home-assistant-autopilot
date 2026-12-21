@@ -16,7 +16,7 @@ inputs:
   tag:
     description: Tag of the published release that publish attaches the asset to.
     required: false
-    default: ""
+    default: ''
   token:
     description: >-
       Token that reads the repository. publish also needs contents write access to upload

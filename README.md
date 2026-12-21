@@ -83,30 +83,30 @@ version, use the tag of a
 [release](https://github.com/roquerodrigo/home-assistant-autopilot/releases), such as
 `@v2.0.0`, or its commit.
 
-| Input        | Meaning                                                                    |
-| ------------ | -------------------------------------------------------------------------- |
-| `command`    | `validate`, the default, or `publish`                                      |
-| `tag`        | For `publish`, the tag of the published release                            |
-| `token`      | Defaults to `GITHUB_TOKEN`. `publish` needs contents write access          |
-| `repository` | Defaults to the repository of the workflow                                 |
+| Input        | Meaning                                                           |
+| ------------ | ----------------------------------------------------------------- |
+| `command`    | `validate`, the default, or `publish`                             |
+| `tag`        | For `publish`, the tag of the published release                   |
+| `token`      | Defaults to `GITHUB_TOKEN`. `publish` needs contents write access |
+| `repository` | Defaults to the repository of the workflow                        |
 
-| Output      | Meaning                                                          |
-| ----------- | ---------------------------------------------------------------- |
-| `category`  | `integration`, `dashboard`, `theme` or `template`                |
-| `domain`    | The domain of the integration, if it is one                      |
-| `asset`     | The name of the asset `publish` attached, if any                 |
-| `asset-url` | Its download URL, if any                                         |
+| Output      | Meaning                                           |
+| ----------- | ------------------------------------------------- |
+| `category`  | `integration`, `dashboard`, `theme` or `template` |
+| `domain`    | The domain of the integration, if it is one       |
+| `asset`     | The name of the asset `publish` attached, if any  |
+| `asset-url` | Its download URL, if any                          |
 
 ## What it checks
 
-| Check         | What fails it                                                                                             |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
+| Check         | What fails it                                                                                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Layout        | No `hacs.json`, more than one integration or theme, a module or template `hacs.json` names that is missing, a domain in the wrong format or out of its directory, a manifest without a version |
-| `hacs.json`   | No `name`, `zip_release` on anything but an integration, or without a `filename` ending in `.zip`       |
-| Versions      | `manifest.json`, `pyproject.toml` and `package.json` declaring different versions                        |
-| Download size | Over 100 MiB or 50,000 files, or a template over 5 MiB                                                    |
-| Hassfest      | Anything the Home Assistant manifest validator reports, for an integration                               |
-| Catalog       | Anything the catalog checks of the Marketplace report: brands, topics, description, archived and the rest |
+| `hacs.json`   | No `name`, `zip_release` on anything but an integration, or without a `filename` ending in `.zip`                                                                                              |
+| Versions      | `manifest.json`, `pyproject.toml` and `package.json` declaring different versions                                                                                                              |
+| Download size | Over 100 MiB or 50,000 files, or a template over 5 MiB                                                                                                                                         |
+| Hassfest      | Anything the Home Assistant manifest validator reports, for an integration                                                                                                                     |
+| Catalog       | Anything the catalog checks of the Marketplace report: brands, topics, description, archived and the rest                                                                                      |
 
 Keys of `hacs.json` the Marketplace no longer reads, such as `hacs`, are reported as
 warnings. A private repository cannot enter the Marketplace, so the catalog checks are
@@ -125,11 +125,11 @@ The Marketplace installs a published release, and for an integration it refuses 
 whose manifest declares another version. `publish` therefore fails when a version
 declared at the tag differs from the tag, before anything is attached.
 
-| Repository  | Asset                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| Integration | With `zip_release` in `hacs.json`, a zip named after `filename` holding `custom_components/<domain>/` at its root |
-| Dashboard   | The module, as it is at the tag                                                          |
-| Theme, template | Nothing: the Marketplace installs them from the repository                           |
+| Repository      | Asset                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Integration     | With `zip_release` in `hacs.json`, a zip named after `filename` holding `custom_components/<domain>/` at its root |
+| Dashboard       | The module, as it is at the tag                                                                                   |
+| Theme, template | Nothing: the Marketplace installs them from the repository                                                        |
 
 The zip holds the files tracked at the tag, read through the GitHub API, in a fixed
 order and with fixed timestamps, so the same tag always gives the same bytes. An asset
@@ -158,25 +158,33 @@ read the repository on GitHub at `--ref`, the commit checked out by default, so 
 first. `publish` prints the outcome as JSON:
 
 ```json
-{"asset":"my_integration.zip","assetUrl":"https://github.com/owner/name/releases/download/v1.2.0/my_integration.zip","category":"integration","domain":"my_integration"}
+{
+  "asset": "my_integration.zip",
+  "assetUrl": "https://github.com/owner/name/releases/download/v1.2.0/my_integration.zip",
+  "category": "integration",
+  "domain": "my_integration"
+}
 ```
 
-| Option                      | Meaning                                                           |
-| --------------------------- | ----------------------------------------------------------------- |
-| `--repository <owner/name>` | The repository on GitHub. Defaults to `GITHUB_REPOSITORY`         |
-| `--directory <path>`        | `validate`: the checkout. Defaults to the current directory       |
-| `--ref <commit>`            | `validate`: the commit the catalog checks read                    |
-| `--tag <tag>`               | `publish`: the tag of the release                                 |
+| Option                      | Meaning                                                     |
+| --------------------------- | ----------------------------------------------------------- |
+| `--repository <owner/name>` | The repository on GitHub. Defaults to `GITHUB_REPOSITORY`   |
+| `--directory <path>`        | `validate`: the checkout. Defaults to the current directory |
+| `--ref <commit>`            | `validate`: the commit the catalog checks read              |
+| `--tag <tag>`               | `publish`: the tag of the release                           |
 
 The token comes from `GITHUB_TOKEN`, or `GH_TOKEN`. The package also exports both
 commands as a library:
 
 ```ts
-import { HomeAssistantAutopilot } from 'home-assistant-autopilot'
+import { HomeAssistantAutopilot } from 'home-assistant-autopilot';
 
-const autopilot = new HomeAssistantAutopilot({ repository: 'owner/name', token: process.env.GITHUB_TOKEN! })
-const { report } = await autopilot.validate()
-const { asset } = await autopilot.publish('v1.2.0')
+const autopilot = new HomeAssistantAutopilot({
+  repository: 'owner/name',
+  token: process.env.GITHUB_TOKEN!,
+});
+const { report } = await autopilot.validate();
+const { asset } = await autopilot.publish('v1.2.0');
 ```
 
 A `reporter` with `group`, `info` and `warning` receives the progress, which otherwise
