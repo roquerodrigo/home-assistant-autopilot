@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.7](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.6...v2.0.7) (2026-12-22)
+
+### Improvements
+
+- The hassfest validator image is updated to version 2026.12.3. ([#43](https://github.com/roquerodrigo/home-assistant-autopilot/pull/43))
+
 ## [2.0.6](https://github.com/roquerodrigo/home-assistant-autopilot/compare/v2.0.5...v2.0.6) (2026-12-14)
 
 ### Improvements
