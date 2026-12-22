@@ -157,13 +157,9 @@ GITHUB_TOKEN=... npx home-assistant-autopilot publish --repository owner/name --
 read the repository on GitHub at `--ref`, the commit checked out by default, so push it
 first. `publish` prints the outcome as JSON:
 
+<!-- prettier-ignore -->
 ```json
-{
-  "asset": "my_integration.zip",
-  "assetUrl": "https://github.com/owner/name/releases/download/v1.2.0/my_integration.zip",
-  "category": "integration",
-  "domain": "my_integration"
-}
+{"asset":"my_integration.zip","assetUrl":"https://github.com/owner/name/releases/download/v1.2.0/my_integration.zip","category":"integration","domain":"my_integration"}
 ```
 
 | Option                      | Meaning                                                     |
